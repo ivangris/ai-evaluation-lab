@@ -51,10 +51,33 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def check_houston_export():
+    from io import BytesIO
+    from cities.houston import _parse
+
+    header = (b"365 Case Number|Latitude|Longitude|Created Date Local|Incident Case Type|"
+              b"State Code Name|Closed Date\r\n")
+    record = b"TEST|29.7|-95.4|2026-04-15 09:00:00|Pothole|Resolved|2026-04-16 10:30:00\r\n"
+    payload = header + record
+    expected = {"2026-04-15": [["Pothole", 29.7, -95.4, "closed", 25.5]]}
+    for tail in (b"", b"\x1a", header + record + b"\x1a"):
+        data = payload + tail
+        require(_parse(BytesIO(data), 2026, len(data)) == expected,
+                "Houston export marker, deduplication or elapsed time changed")
+    for tail, extra in ((b"x", 0), (b"\x1a\n" + record, 0), (b"\x1a", 10), (b"", 1)):
+        data = payload + tail
+        try:
+            _parse(BytesIO(data), 2026, len(data) + extra)
+        except ValueError:
+            continue
+        raise ValueError("Incomplete or malformed Houston export was accepted")
+
+
 def check_method():
     # Exercise the producer on known rows. The file and source checks below
     # never call the producer to derive expected counts or positions.
     from refresh_cities import aggregate, family
+    check_houston_export()
 
     examples = {
         "Pothole": "Streets & sidewalks",

@@ -64,6 +64,10 @@ def _parse(stream, year, size):
             continue
         if row == [b""] or (header is None and len(row) == 1):
             continue
+        # Some annual extracts end with a DOS EOF byte after the final CRLF.
+        # Accept only the isolated marker at the advertised end of the file.
+        if header and received == size and line == b"\x1a":
+            continue
         if not header or len(row) != len(header):
             raise ValueError("Houston 311 export is malformed")
         key, lat, lon, timestamp, label, state, closed = (row[i] for i in indexes)
