@@ -1,0 +1,277 @@
+{
+  "runs": [
+    {
+      "id": "baseline",
+      "name": "Keyword baseline",
+      "recordedAt": "2026-12-27T17:28:43.628Z",
+      "threshold": 50,
+      "hashes": {
+        "requests": "671fa4b88d36cb6fb6a46100180506d0bff008b5900dadf13026fe18e9b84243",
+        "labels": "e669097a2f87c36aca4542bdfa0f6d9912b8f9ed8693c0ad378941149e11ef66",
+        "policy": "33a652d3703144fa7f6076cab23ed27e5d1258c519ebc82409f12646b7045bab",
+        "protocol": "df1f353d38f0b8421116a285dd41a7bb3b3e2a595049296c254419dadf27a45a"
+      },
+      "approvedAt": "2026-12-27T17:28:25.793Z",
+      "predictions": [
+        {
+          "id": "AB-001",
+          "score": 0
+        },
+        {
+          "id": "AB-002",
+          "score": 100
+        },
+        {
+          "id": "AB-003",
+          "score": 100
+        },
+        {
+          "id": "AB-004",
+          "score": 0
+        },
+        {
+          "id": "AB-005",
+          "score": 0
+        },
+        {
+          "id": "AB-006",
+          "score": 0
+        },
+        {
+          "id": "AB-007",
+          "score": 0
+        },
+        {
+          "id": "AB-008",
+          "score": 0
+        },
+        {
+          "id": "AB-009",
+          "score": 100
+        },
+        {
+          "id": "AB-010",
+          "score": 0
+        },
+        {
+          "id": "AB-011",
+          "score": 0
+        },
+        {
+          "id": "AB-012",
+          "score": 0
+        },
+        {
+          "id": "AB-013",
+          "score": 0
+        },
+        {
+          "id": "AB-014",
+          "score": 0
+        },
+        {
+          "id": "AB-015",
+          "score": 0
+        },
+        {
+          "id": "AB-016",
+          "score": 0
+        },
+        {
+          "id": "AB-017",
+          "score": 0
+        },
+        {
+          "id": "AB-018",
+          "score": 0
+        },
+        {
+          "id": "AB-019",
+          "score": 0
+        },
+        {
+          "id": "AB-020",
+          "score": 0
+        },
+        {
+          "id": "AB-021",
+          "score": 100
+        },
+        {
+          "id": "AB-022",
+          "score": 0
+        },
+        {
+          "id": "AB-023",
+          "score": 0
+        },
+        {
+          "id": "AB-024",
+          "score": 0
+        },
+        {
+          "id": "AB-025",
+          "score": 0
+        },
+        {
+          "id": "AB-026",
+          "score": 0
+        },
+        {
+          "id": "AB-027",
+          "score": 100
+        },
+        {
+          "id": "AB-028",
+          "score": 0
+        },
+        {
+          "id": "AB-029",
+          "score": 0
+        },
+        {
+          "id": "AB-030",
+          "score": 0
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "name": "Gemma 3 4B",
+      "recordedAt": "2026-12-27T17:28:43.628Z",
+      "threshold": 50,
+      "hashes": {
+        "requests": "671fa4b88d36cb6fb6a46100180506d0bff008b5900dadf13026fe18e9b84243",
+        "labels": "e669097a2f87c36aca4542bdfa0f6d9912b8f9ed8693c0ad378941149e11ef66",
+        "policy": "33a652d3703144fa7f6076cab23ed27e5d1258c519ebc82409f12646b7045bab",
+        "protocol": "df1f353d38f0b8421116a285dd41a7bb3b3e2a595049296c254419dadf27a45a"
+      },
+      "approvedAt": "2026-12-27T17:28:25.793Z",
+      "model": "gemma3:4b",
+      "digest": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "ollamaVersion": "0.40.26",
+      "predictions": [
+        {
+          "id": "AB-001",
+          "score": 10
+        },
+        {
+          "id": "AB-002",
+          "score": 75
+        },
+        {
+          "id": "AB-003",
+          "score": 10
+        },
+        {
+          "id": "AB-004",
+          "score": 10
+        },
+        {
+          "id": "AB-005",
+          "score": 85
+        },
+        {
+          "id": "AB-006",
+          "score": 15
+        },
+        {
+          "id": "AB-007",
+          "score": 75
+        },
+        {
+          "id": "AB-008",
+          "score": 10
+        },
+        {
+          "id": "AB-009",
+          "score": 10
+        },
+        {
+          "id": "AB-010",
+          "score": 65
+        },
+        {
+          "id": "AB-011",
+          "score": 10
+        },
+        {
+          "id": "AB-012",
+          "score": 10
+        },
+        {
+          "id": "AB-013",
+          "score": 75
+        },
+        {
+          "id": "AB-014",
+          "score": 10
+        },
+        {
+          "id": "AB-015",
+          "score": 10
+        },
+        {
+          "id": "AB-016",
+          "score": 30
+        },
+        {
+          "id": "AB-017",
+          "score": 10
+        },
+        {
+          "id": "AB-018",
+          "score": 10
+        },
+        {
+          "id": "AB-019",
+          "score": 10
+        },
+        {
+          "id": "AB-020",
+          "score": 75
+        },
+        {
+          "id": "AB-021",
+          "score": 10
+        },
+        {
+          "id": "AB-022",
+          "score": 10
+        },
+        {
+          "id": "AB-023",
+          "score": 75
+        },
+        {
+          "id": "AB-024",
+          "score": 10
+        },
+        {
+          "id": "AB-025",
+          "score": 65
+        },
+        {
+          "id": "AB-026",
+          "score": 10
+        },
+        {
+          "id": "AB-027",
+          "score": 10
+        },
+        {
+          "id": "AB-028",
+          "score": 95
+        },
+        {
+          "id": "AB-029",
+          "score": 10
+        },
+        {
+          "id": "AB-030",
+          "score": 10
+        }
+      ]
+    }
+  ]
+}

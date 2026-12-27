@@ -1,0 +1,226 @@
+category,priority,count
+311Force Reported Issues,Standard,5
+ATEquity Pilot,Standard,1
+Abandoned Bicycle,High,1
+Abandoned Bicycle,Standard,715
+Abandoned Vehicle - On Private Property,Standard,662
+Abandoned Vehicle - On Public Property,High,1
+Abandoned Vehicle - On Public Property,Standard,5960
+Alley Cleaning,Emergency,1
+Alley Cleaning,High,3
+Alley Cleaning,Standard,2513
+Alley Cleaning,Urgent,5
+Alley Repair,Emergency,1
+Alley Repair,High,1
+Alley Repair,Standard,379
+Alley Repair,Urgent,2
+Bee Treatment and Inspection (DOH),Emergency,1
+Bee Treatment and Inspection (DOH),Standard,531
+Bee Treatment and Inspection (DOH),Urgent,6
+Bicycle Services,High,1
+Bicycle Services,Standard,493
+Bulk Collection,High,1
+Bulk Collection,Medium,1
+Bulk Collection,Standard,67411
+Bulk Collection,Urgent,1
+Bus and Streetcar Issues,Standard,48
+Bus/Rail Issues,High,1
+Bus/Rail Issues,Standard,347
+Christmas Tree Removal - Missed,Standard,2742
+Container Removal,Standard,5514
+Container Removal,Urgent,2
+DC Dog Park Maintenance (DGS),Emergency,1
+DC Dog Park Maintenance (DGS),Standard,141
+DC Government Information,Emergency,20
+DC Government Information,Standard,18421
+DC Government Information,Urgent,14
+DC How Am I Driving?,Standard,647
+DC Indoor and Outdoor Pool Maintenance  (DGS),Standard,57
+DC Spray Parks (DGS),Standard,109
+DC Water - Customer Flooding,Standard,330
+DFHV - For Hire Vehicle Concerns,Standard,17
+DFHV - Lost and Found Claims (DC Taxi),Standard,4
+DGS - Overflowing Recycling Can,Standard,124
+DGS - Playground Repair,Standard,982
+DGS Grounds Landscaping (DGS),Emergency,1
+DGS Grounds Landscaping (DGS),Standard,401
+DMOI Customer Service Tracker,Standard,1
+DMV - ATEquity Pilot,Standard,6
+DMV - Adjudication Supervisor,Standard,1
+DMV - Appeal,Standard,53
+DMV - Copy of Ticket,Standard,188
+DMV - Driver Record Issues,Standard,30
+DMV - Driver and Vehicle Services Refund,Standard,174
+DMV - Drivers License/ID Issues,Standard,2515
+DMV - Drivers License/ID Reinstatement,Standard,66
+"DMV - Forms, Applications, and Manuals Request",Standard,216
+DMV - Hearings,Standard,108
+DMV - Online Processing Issues,Standard,314
+DMV - Refunds - Tickets,Standard,60
+DMV - Ticket Payment Dispute,Standard,666
+DMV - Vehicle Inspection Issues,Standard,75
+DMV - Vehicle Insurance Lapse,Standard,101
+DMV - Vehicle Registration Issues,Standard,1455
+DMV - Vehicle Title Issues,Standard,178
+DMV - eTIMS Ticket Alert Services Issues,Standard,7
+DOB - Illegal Construction,Standard,813
+DOB - Illegal Construction,Urgent,1
+DOB - Vacant Private Property Inspection,Standard,3104
+DOB - Vacant Private Property Inspection,Urgent,1
+DOEE - Bag Law Tips,Standard,5
+DOEE - Engine Idling Tips,Standard,228
+DOEE - Foam Ban / Food Service Ware Requirements,Standard,30
+DOEE - General Air Quality Concerns,Standard,199
+DOEE - Report Construction Erosion Runoff,Standard,193
+DPW - Reporting Electronics in Trash,Standard,15
+Dead Animal Collection,Standard,5501
+Dead Animal Collection,Urgent,3
+Dockless Vehicle Parking Complaint,Standard,3834
+Emergency - Flooding,Standard,11
+Emergency - Heating and Cooling,Standard,1
+Emergency - Power Outage/Wires Down,High,1
+Emergency - Power Outage/Wires Down,Standard,45
+Emergency No-Parking Verification,Standard,447
+FEMS - Community Events,Standard,5
+FEMS - Fire Safety Education,Standard,3
+FEMS - Fire Safety Inspection,Standard,34
+FEMS - Smoke Alarm Application,Standard,83
+FEMS - Smoke Alarm Application,Urgent,1
+Graffiti Removal,Standard,5792
+Graffiti Removal,Urgent,1
+Grass Mowing Services Missed (DGS),Standard,156
+Grass and Weeds Mowing,Standard,1251
+Grass and Weeds Mowing,Urgent,1
+Green Infrastructure Maintenance,Standard,56
+Hypothermia Shelter Information,Standard,27
+Illegal Dumping,High,3
+Illegal Dumping,Standard,16666
+Illegal Dumping,Urgent,9
+Illegal Fireworks,Standard,404
+Illegal Poster,Standard,1213
+Leaf  Collection Missed,Standard,1681
+"Lost/Stolen Compost Bin, Broken Compost Bin or Opt-Out of Curbside Composting Pilot Program",Standard,1976
+Missed Curbside Compost Collection,Standard,1635
+Neighborhood Clean-Up,Standard,13
+OCTFME - Down Cable Wires,Standard,93
+Out of State Parking Violation (ROSA),Standard,8746
+Parking Enforcement,High,3
+Parking Enforcement,Standard,58135
+Parking Enforcement,Urgent,11
+Parking Meter Repair,Emergency,1
+Parking Meter Repair,High,2
+Parking Meter Repair,Standard,2195
+Pet Waste Complaint,Standard,533
+Pothole,High,5
+Pothole,Medium,1
+Pothole,Standard,4353
+Pothole,Urgent,1
+Public Space Inspection,Emergency,18
+Public Space Inspection,High,44
+Public Space Inspection,Medium,12
+Public Space Inspection,Standard,2098
+Public Space Inspection,Urgent,43
+Public Space Litter Can Installation,Standard,210
+Public Space Litter Can Removal,Standard,76
+Public Space Litter Can Repair,Standard,377
+Public Space Litter Can-Collection,Emergency,1
+Public Space Litter Can-Collection,Standard,3109
+Rat Replacement Containers,Standard,1855
+Rat Replacement Containers,Urgent,2
+Recycling - Commercial Only,Standard,2
+Recycling - School Program,Standard,6
+Recycling Cart - Repair,High,1
+Recycling Cart - Repair,Standard,1255
+Recycling Cart Delivery,Standard,4184
+Recycling Cart Delivery,Urgent,1
+Recycling Collection - Missed,High,2
+Recycling Collection - Missed,Standard,16977
+Recycling Collection - Missed,Urgent,6
+Recycling- Information Request,Standard,61
+Resident Parking Permit,Standard,91
+Residential Parking Permit Violation,High,3
+Residential Parking Permit Violation,Standard,15280
+Residential Snow Removal (ServeDC),High,1
+Residential Snow Removal (ServeDC),Standard,1527
+Residential Snow Removal (ServeDC),Urgent,1
+Roadway Markings / Pylons,Standard,140
+Roadway Repair,Emergency,1
+Roadway Repair,High,5
+Roadway Repair,Medium,1
+Roadway Repair,Standard,1275
+Roadway Repair,Urgent,7
+Roadway Signs,Emergency,1
+Roadway Signs,High,10
+Roadway Signs,Standard,7465
+Roadway Signs,Urgent,13
+Roadway Striping / Markings,Emergency,1
+Roadway Striping / Markings,High,2
+Roadway Striping / Markings,Standard,1009
+Roadway Striping / Markings,Urgent,3
+Rodent Inspection and Treatment,High,4
+Rodent Inspection and Treatment,Standard,16675
+Rodent Inspection and Treatment,Urgent,5
+Sample SR,Standard,23
+Sanitation Enforcement,Standard,14844
+Sanitation Enforcement,Urgent,9
+Scheduled Yard Waste,High,1
+Scheduled Yard Waste,Standard,36009
+Scheduled Yard Waste,Urgent,1
+Sidewalk Repair,Emergency,3
+Sidewalk Repair,High,12
+Sidewalk Repair,Medium,3
+Sidewalk Repair,Standard,3457
+Sidewalk Repair,Urgent,13
+Signed Street Sweeping Missed,Standard,670
+Snow Sidewalk Shoveling Enforcement Exemption,Standard,72
+Snow and Ice Removal on Public Space,Emergency,7
+Snow and Ice Removal on Public Space,High,115
+Snow and Ice Removal on Public Space,Standard,2365
+Snow and Ice Removal on Public Space,Urgent,42
+Street Cleaning,Standard,1747
+Street Cleaning,Urgent,4
+Streetlight Repair Investigation,Emergency,3
+Streetlight Repair Investigation,High,11
+Streetlight Repair Investigation,Standard,3907
+Streetlight Repair Investigation,Urgent,4
+Supercan - Delivery,Standard,5722
+Supercan - Delivery,Urgent,1
+Supercan - Repair,Standard,1470
+Test,Medium,2
+Test,Standard,17
+Test,,20
+Traffic Lights and Pedestrian Walk Signals,Emergency,3
+Traffic Lights and Pedestrian Walk Signals,Standard,368
+Traffic Safety Input,Emergency,1
+Traffic Safety Input,High,1
+Traffic Safety Input,Medium,1
+Traffic Safety Input,Standard,2269
+Traffic Safety Input,Urgent,1
+Traffic Signal Issue,Emergency,3
+Traffic Signal Issue,High,16
+Traffic Signal Issue,Medium,1
+Traffic Signal Issue,Standard,8991
+Traffic Signal Issue,Urgent,16
+Trash Cart - Delivery,Standard,3650
+Trash Cart Repair,Standard,1598
+Trash Collection - Missed,High,1
+Trash Collection - Missed,Standard,25703
+Trash Collection - Missed,Urgent,18
+Tree Inspection,Emergency,23
+Tree Inspection,High,26
+Tree Inspection,Standard,7460
+Tree Inspection,Urgent,27
+Tree Planting,Standard,2836
+Tree Planting,Urgent,1
+Tree Pruning,High,4
+Tree Pruning,Medium,2
+Tree Pruning,Standard,5694
+Tree Pruning,Urgent,23
+Tree Removal,Emergency,17
+Tree Removal,High,8
+Tree Removal,Standard,2409
+Tree Removal,Urgent,9
+Vacant Lot - Public Property Only,Standard,480
+Wire Down/Power Outage,High,1
+Wire Down/Power Outage,Standard,170
+Wire Down/Power Outage,Urgent,1

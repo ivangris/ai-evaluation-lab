@@ -1,0 +1,240 @@
+.lab-link,
+.resources-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.resources-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.setup p a,
+.source-line a {
+  color: var(--deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.setup pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.city-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 38px;
+  margin-top: 25px;
+}
+.city-label {
+  display: grid;
+  gap: 8px;
+  font-weight: 620;
+  font-size: 14px;
+}
+.city-label select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 11px;
+  border: 1px solid #d9d9e7;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 480;
+  background: white;
+  color: var(--ink);
+}
+.city-row {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  align-items: center;
+  font-size: 14px;
+  padding: 11px 5px;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+label.city-row {
+  cursor: pointer;
+}
+.city-row span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.city-row > :nth-child(n + 2) {
+  text-align: right;
+}
+.city-columns {
+  font-size: 12px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-weight: 570;
+}
+.city-row input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--purple);
+  margin: 0;
+}
+.city-row:hover:not(.city-columns) {
+  background: #faf9ff;
+}
+.queue {
+  border-radius: 15px;
+  background: linear-gradient(120deg, #f5f3ff, #eeefff);
+  padding: 26px;
+  align-self: start;
+  color: #36305e;
+}
+.queue h3,
+.queue label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.queue h3 {
+  margin: 0 0 20px;
+}
+.queue label {
+  justify-content: space-between;
+  margin: 28px 0 15px;
+}
+.queue strong {
+  font-size: 38px;
+  letter-spacing: -1.2px;
+  color: var(--deep);
+}
+.queue-bar {
+  height: 11px;
+  border-radius: 6px;
+  background: #dfddf7;
+  overflow: hidden;
+  margin: 9px 0 8px;
+}
+.queue-bar div {
+  background: var(--purple);
+  height: 100%;
+}
+.city .queue p {
+  font-size: 14px;
+  margin: 21px 0 14px;
+}
+.source-line {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.city p button {
+  font-size: inherit;
+}
+@media (max-width: 1150px) {
+  .navbar nav {
+    gap: 16px;
+  }
+  .navbar nav a {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .toolbar .export span {
+    display: none;
+  }
+  .toolbar .export {
+    padding: 0 11px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1000px) {
+  .navbar nav a svg {
+    display: none;
+  }
+  .navbar {
+    gap: 10px;
+  }
+  .navbar nav {
+    gap: 12px;
+  }
+}
+@media (max-width: 800px) {
+  .city-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .navbar nav {
+    gap: 4px;
+  }
+  .city .section-head {
+    align-items: start;
+    flex-direction: column;
+  }
+  .queue {
+    padding: 20px;
+  }
+  .toolbar .summary {
+    font-size: 12px;
+  }
+  .navbar nav svg {
+    display: none;
+  }
+  .navbar nav a {
+    font-size: 12px;
+  }
+}
+@media (max-width: 620px) {
+  .lab-link {
+    font-size: 12px;
+    min-height: 34px;
+    padding: 0 10px;
+  }
+  .toolbar .summary {
+    order: 3;
+    flex-basis: auto;
+  }
+  .toolbar .status {
+    order: 4;
+  }
+  .toolbar .methods {
+    order: 5;
+  }
+  .toolbar .export {
+    margin-left: auto;
+  }
+  .toolbar .export span {
+    display: inline;
+  }
+  .city-columns {
+    font-size: 11px;
+  }
+  .city-row:not(.city-columns) {
+    font-size: 12px;
+  }
+  .city-label select {
+    font-size: 13px;
+  }
+  .city-row {
+    padding-inline: 0;
+  }
+  .city-row span:first-child {
+    gap: 6px;
+  }
+}
+@media (max-width: 375px) {
+  .navbar nav a {
+    font-size: 11px;
+  }
+  .navbar .brand {
+    font-size: 15px;
+  }
+  .lab-link {
+    font-size: 11px;
+    padding: 0 8px;
+  }
+  .toolbar .summary {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .lab-link svg {
+    display: none;
+  }
+}
