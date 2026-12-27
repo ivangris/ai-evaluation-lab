@@ -180,7 +180,15 @@ function axis(max: number) {
   return 4 * pow * (levels.find((n) => n >= max / (4 * pow)) || 10)
 }
 const status = { total: 'All requests', open: 'Open', closed: 'Closed', other: 'Other' }
-export function Trends({ r, second }: { r: Report; second?: Summary }) {
+export function Trends({
+  r,
+  second,
+  inspect,
+}: {
+  r: Report
+  second?: Summary
+  inspect?: (first: string, last: string) => void
+}) {
   const [week, setWeek] = useState(false),
     [focus, highlight] = useState(-1)
   const [relative, scale] = useState(false)
@@ -204,7 +212,13 @@ export function Trends({ r, second }: { r: Report; second?: Summary }) {
     }
     return {
       values,
-      name: second ? cities[s.d.city].name : i ? 'Previous period' : 'Current period',
+      name: second
+        ? cities[s.d.city].name
+        : i
+          ? inspect
+            ? 'Comparison'
+            : 'Previous period'
+          : 'Current period',
       date,
       color: i ? (second ? teal : '#abb4cc') : purple,
     }
@@ -232,7 +246,7 @@ export function Trends({ r, second }: { r: Report; second?: Summary }) {
                 <option>Share</option>
               </select>
             </label>
-          ) : r.current.f.status === 'total' ? (
+          ) : !inspect && r.current.f.status === 'total' ? (
             <label className="small select">
               {status[metric]}
               <ChevronDown size={14} />
@@ -274,7 +288,18 @@ export function Trends({ r, second }: { r: Report; second?: Summary }) {
         ))}
       </div>
       <div
-        className="plot"
+        className={'plot' + (inspect ? ' pick-day' : '')}
+        onClick={(e) => {
+          if (!inspect) return
+          const box = e.currentTarget.getBoundingClientRect()
+          const index =
+            Math.max(0, Math.min(n - 1, Math.round(((e.clientX - box.left) / box.width) * (n - 1)))) *
+            split
+          inspect(
+            iso(r.current.d.start, r.current.f.start + index),
+            iso(r.current.d.start, Math.min(r.current.f.end, r.current.f.start + index + split - 1)),
+          )
+        }}
         role="slider"
         tabIndex={0}
         aria-label="Request volume by date"
@@ -293,6 +318,13 @@ export function Trends({ r, second }: { r: Report; second?: Summary }) {
           )
           .join(', ')}
         onKeyDown={(e) => {
+          if (inspect && e.key === 'Enter') {
+            const idx = Math.max(0, at) * split
+            inspect(
+              iso(r.current.d.start, r.current.f.start + idx),
+              iso(r.current.d.start, Math.min(r.current.f.end, r.current.f.start + idx + split - 1)),
+            )
+          }
           if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
             e.preventDefault()
             highlight(Math.min(n - 1, Math.max(0, at + (e.key === 'ArrowRight' ? 1 : -1))))

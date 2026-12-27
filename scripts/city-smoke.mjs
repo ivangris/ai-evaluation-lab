@@ -74,6 +74,10 @@ async function navigate(page, name) {
 async function overview(page) {
   await page.goto(site)
   await button(page, '157 reported today').waitFor()
+  await button(page, 'City, El Paso').click()
+  await button(page, /^Washington, DC/).click()
+  await page.getByRole('region', { name: 'Washington, DC request map' }).waitFor()
+  await button(page, '157 reported today').waitFor()
   await button(page, 'City, Washington, DC').click()
   await button(page, /^El Paso/).click()
   await button(page, 'City, El Paso').waitFor()
@@ -210,10 +214,222 @@ async function directLink(page) {
   await page.locator('footer').waitFor()
 }
 
+// Read each file's own service index. Compute map coverage and comparison counts
+// independently so that the suite follows the rolling window across releases.
+function history() {
+  const days = []
+  for (const dir of ['context', 'data']) {
+    const file = JSON.parse(gunzipSync(readFileSync(root + dir + '/elpaso.bin')))
+    for (const [i, rows] of file.days.entries()) {
+      const date = new Date(Date.parse(file.start) + i * 86400000).toISOString().slice(0, 10)
+      const reports = []
+      for (let j = 0; j < rows.length; j += 6) {
+        reports.push([file.types[rows[j]][0], rows[j + 1] >= 0, rows[j + 3] + rows[j + 4] + rows[j + 5]])
+      }
+      days.push({ date, reports })
+    }
+  }
+  return days
+}
+
+function totals(days, service = '') {
+  const byType = new Map()
+  let n = 0,
+    mapped = 0
+  for (const { reports } of days)
+    for (const [name, located, volume] of reports) {
+      if (service && name !== service) continue
+      n += volume
+      if (located) mapped += volume
+      byType.set(name, (byType.get(name) || 0) + volume)
+    }
+  return { n, mapped, byType }
+}
+
+async function insights(page) {
+  const data = history()
+  const latest = data.slice(-30),
+    previous = data.slice(-60, -30)
+  const base = totals(previous).byType
+  const selected = totals(latest).byType
+  const rising = [...selected].filter(([name, n]) => base.get(name) >= 5 && n - base.get(name) >= 3)
+  const number = (n) => n.toLocaleString('en-US')
+  const search = () => new URL(page.url()).searchParams
+  const checkVolume = async (expected) => {
+    const label = number(expected.n) + (expected.n === 1 ? ' report' : ' reports')
+    await page.locator('.summary-data').getByText(label, { exact: true }).waitFor()
+  }
+  const checkMap = async (expected) => {
+    const text = number(expected.mapped) + ' of ' + number(expected.n) + ' mapped'
+    await page.getByText(text, { exact: true }).waitFor()
+    await page.locator('.map-note').filter({ hasText: 'Loading' }).waitFor({ state: 'hidden' })
+  }
+  await page.goto(site)
+  const highlights = page.getByRole('region', { name: 'City highlights' })
+  await highlights.waitFor()
+  let service = ''
+  if (rising.length) {
+    const story = button(highlights, /Biggest rise/)
+    service = await story.locator('strong').textContent()
+    assert.equal(
+      selected.get(service) - base.get(service),
+      Math.max(...rising.map(([name, n]) => n - base.get(name))),
+    )
+    await story.click()
+    await page.locator('.insight-page').waitFor()
+    assert.equal(search().get('service'), service)
+    await page.goBack()
+    await highlights.waitFor()
+    assert.equal(search().has('service'), false)
+    await page.goForward()
+  } else {
+    // A new reporting window may have no qualifying rises.
+    await navigate(page, 'Insights')
+  }
+  await page.locator('.insight-page').waitFor()
+  assert.equal(await control(page, 'Insight service').inputValue(), service)
+  const now = totals(latest, service),
+    prior = totals(previous, service)
+  await checkVolume(now)
+  await checkMap(now)
+  const periods = page.locator('.map-window button')
+  await periods.nth(1).click()
+  assert.equal(await periods.nth(1).getAttribute('aria-pressed'), 'true')
+  await checkMap(prior)
+  await periods.first().click()
+  await checkMap(now)
+  if (now.mapped) {
+    await button(page, /Busiest 500 m cell/).click()
+    await button(page, 'Close location').click()
+    await button(page, 'Recenter map').click()
+  }
+  const comparison = control(page, 'Compare with')
+  await comparison.selectOption('weekdays')
+  assert.equal(search().get('vs'), 'weekdays')
+  await periods.nth(1).click()
+  await checkMap(totals(data.slice(-65, -35), service))
+  await page.locator('.bars button').first().waitFor()
+  await comparison.selectOption('year')
+  assert.equal(search().get('vs'), 'year')
+  const before = new Date(latest[0].date)
+  before.setUTCFullYear(before.getUTCFullYear() - 1)
+  if (before.getUTCMonth() !== new Date(latest[0].date).getUTCMonth()) before.setUTCDate(0)
+  const year = data.findIndex(({ date }) => date === before.toISOString().slice(0, 10))
+  assert.ok(year >= 0)
+  await periods.nth(1).click()
+  await checkMap(totals(data.slice(year, year + 30), service))
+  await comparison.selectOption('custom')
+  const start = page.getByLabel('Comparison start')
+  await start.fill(manifest.end)
+  assert.ok(await button(page, 'Apply').isDisabled())
+  await start.fill(dates(-90))
+  await button(page, 'Apply').click()
+  assert.equal(search().get('vs'), dates(-90))
+  await periods.nth(1).click()
+  await checkMap(totals(data.slice(-91, -61), service))
+
+  await button(page, 'Last 30 days').click()
+  const dialog = page.getByRole('dialog')
+  await button(dialog, '14 days').click()
+  await button(dialog, 'Apply dates').click()
+  await checkVolume(totals(data.slice(-14), service))
+  await control(page, 'Insight service').selectOption('')
+  await checkVolume(totals(data.slice(-14)))
+  const station = JSON.parse(readFileSync(root + 'context/weather.json')).cities.elpaso
+  const stationLink = page.locator('.evidence').getByRole('link', { name: station.name })
+  await stationLink.waitFor()
+  assert.equal(await stationLink.getAttribute('href'), station.url)
+  const table = page.locator('.evidence table')
+  const weekends = table.getByRole('row', { name: /Weekend days/ })
+  assert.equal(await weekends.getByRole('cell').nth(1).innerText(), '4')
+  const obs = data.slice(-14).map(({ date }) => station.observations[date])
+  const inches = obs.reduce((total, v) => total + (typeof v === 'number' ? v : 0), 0)
+  const rainfall = obs.some((v) => v == null)
+    ? 'Incomplete'
+    : !inches && obs.includes('T')
+      ? 'Trace'
+      : inches.toFixed(2) + ' in'
+  const rain = table.getByRole('row', { name: /Precipitation/ })
+  assert.equal(await rain.getByRole('cell').nth(1).innerText(), rainfall)
+  const event = page.locator('.timeline article').first()
+  const eventLink = event.getByRole('link')
+  await eventLink.waitFor()
+  const url = await eventLink.getAttribute('href')
+  const item = JSON.parse(readFileSync(root + 'context/events.json')).find(
+    (e) => e.city === 'elpaso' && e.url === url,
+  )
+  assert.ok(item && url.startsWith('https://'))
+  await event.getByRole('button').first().click()
+  await checkVolume(totals(data.filter(({ date }) => date >= item.start && date <= item.end)))
+  await button(page, 'Back to 14 days').click()
+  await button(page, 'Precipitation').click()
+  await page.locator('.bars.rain').waitFor()
+  const first = data[0].date.slice(0, 7)
+  const month = data.filter(({ date }) => date.startsWith(first))
+  await page.locator('.bars button').first().click()
+  await checkVolume(totals(month))
+  assert.equal(search().get('on'), month[0].date)
+  assert.equal(search().get('until'), month.at(-1).date)
+  await checkMap(totals(month))
+  await button(page, 'Requests / day').click()
+  const peak = data
+    .map((day) => ({ date: day.date, ...totals([day]) }))
+    .sort((a, b) => b.n - a.n || b.date.localeCompare(a.date))[0]
+  await page.locator('.peak-row').first().click()
+  await page.getByRole('heading', { name: 'Daily comparison' }).waitFor()
+  assert.equal(search().get('on'), peak.date)
+  await checkVolume(peak)
+  await checkMap(peak)
+  await page
+    .locator('.weather-day')
+    .getByText(/Previous three days/)
+    .first()
+    .waitFor()
+  const pending = page.waitForEvent('download')
+  await button(page, 'Export CSV').click()
+  const download = await pending
+  const records = parse(readFileSync(await download.path()), { columns: true, bom: true })
+  assert.deepEqual(new Set(records.map((row) => row.Date)), new Set([peak.date]))
+  assert.equal(
+    records.reduce((n, row) => n + Number(row.Requests), 0),
+    peak.n,
+  )
+  const link = page.url()
+  await page.reload()
+  await checkVolume(peak)
+  assert.equal(page.url(), link)
+  await page.getByRole('heading', { name: 'Daily comparison' }).waitFor()
+  await button(page, 'Back to 14 days').click()
+  assert.equal(search().has('on'), false)
+  await checkVolume(totals(data.slice(-14)))
+  // The policy date belongs to the historical series, beyond Overview's recent range.
+  await button(page, 'Noise').click()
+  const policy = page
+    .locator('.timeline article')
+    .filter({ hasText: 'Texas changed restaurant sound permits' })
+  if (!(await policy.count())) await page.locator('.show-events').click()
+  await policy.locator('.policy-shift').click()
+  const on = data.findIndex((day) => day.date === '2025-09-01')
+  assert.ok(on >= 28)
+  await checkVolume(totals(data.slice(on, on + 28), 'Noise Complaint'))
+  await periods.nth(1).click()
+  await checkMap(totals(data.slice(on - 28, on), 'Noise Complaint'))
+  await button(page, 'Custom dates').click()
+  const fields = dialog.locator('input[type=date]')
+  assert.equal(await fields.first().inputValue(), data[on].date)
+  await fields.last().fill(data[on].date)
+  await button(dialog, 'Apply dates').click()
+  await checkVolume(totals([data[on]], 'Noise Complaint'))
+  await button(page, 'Grass & weeds').click()
+  await checkVolume(totals([data[on]], 'Overgrown Grass/Weeds/Trash'))
+  await page.goto(site)
+  await highlights.waitFor()
+}
+
 async function responsive(page) {
   for (const width of [320, 390, 810, 1024, 1366]) {
     await page.setViewportSize({ width, height: 850 })
-    for (const name of ['Overview', 'Map explorer', 'Compare cities']) {
+    for (const name of ['Overview', 'Insights', 'Map explorer', 'Compare cities']) {
       await navigate(page, name)
       await page.evaluate(async () => {
         await document.fonts.ready
@@ -227,7 +443,11 @@ async function responsive(page) {
 
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined })
 try {
-  const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1366, height: 900 } })
+  const page = await browser.newPage({
+    serviceWorkers: 'block',
+    reducedMotion: 'reduce',
+    viewport: { width: 1366, height: 900 },
+  })
   page.setDefaultTimeout(10_000)
   page.on('pageerror', (error) => failures.push(error.message))
   page.on('console', (message) => {
@@ -239,11 +459,12 @@ try {
   await inspectMap(page)
   await compare(page)
   await directLink(page)
+  await insights(page)
   await responsive(page)
   assert.deepEqual(feeds, new Set(['dc', 'elpaso', 'austin', 'sf']))
   assert.deepEqual(failures, [])
   console.log(
-    'City dashboard passed. Verified nested paths, four stubbed feeds, filters, dates, maps, comparison, export and five viewport sizes.',
+    'City dashboard passed. Verified four feeds, filters, maps, comparisons, export, highlights, history, context, deep links and four tabs at five viewport sizes.',
   )
 } finally {
   await browser.close()

@@ -64,6 +64,8 @@ export type Selection = {
   group: string
   service: string
   status: keyof Counts
+  focus?: { start: string; end: string }
+  vs?: string
 }
 export const initial: Selection = { start: 150, end: 179, group: '', service: '', status: 'total' }
 export const num = (v: number) => v.toLocaleString('en-US')

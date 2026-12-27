@@ -1,0 +1,313 @@
+[
+  {
+    "city": "elpaso",
+    "start": "2025-06-23",
+    "end": "2025-06-27",
+    "title": "Early monsoon rains",
+    "detail": "The El Paso forecast office documented a wet start to the regional monsoon in late June.",
+    "url": "https://www.weather.gov/media/epz/climat/2025SEPPDFDigest.pdf#page=16",
+    "source": "National Weather Service",
+    "kind": "weather",
+    "services": []
+  },
+  {
+    "city": "elpaso",
+    "start": "2025-07-04",
+    "end": "2025-07-04",
+    "title": "Fireworks at Ascarate Park",
+    "detail": "El Paso County scheduled an evening fireworks display at Ascarate Park for Independence Day.",
+    "url": "https://www.epcountyparks.com/calendar/2025/7/4/4th-of-july-celebration",
+    "source": "El Paso County Parks",
+    "kind": "news",
+    "services": [
+      "Noise Complaint"
+    ]
+  },
+  {
+    "city": "elpaso",
+    "start": "2025-08-14",
+    "end": "2025-08-14",
+    "title": "Weed growth on El Paso medians",
+    "detail": "KVIA reported overgrown medians and interviewed city crews about weed removal and staffing vacancies.",
+    "url": "https://kvia.com/news/el-paso/2025/08/14/overgrown-weeds-pose-problems-for-the-city-of-el-paso/",
+    "source": "KVIA",
+    "kind": "news",
+    "services": [
+      "Overgrown Grass/Weeds/Trash",
+      "Median",
+      "Weeding",
+      "Weed Removal",
+      "Street Median Maintenance"
+    ]
+  },
+  {
+    "city": "elpaso",
+    "start": "2025-09-01",
+    "end": "2025-09-01",
+    "title": "Texas changed restaurant sound permits",
+    "detail": "Senate Bill 1008 limited local sound permit requirements for restaurants that meet specified volume and time limits.",
+    "url": "https://tcss.legis.texas.gov/docs/HS/htm/HS.437.htm#437.029",
+    "source": "Texas Legislature",
+    "kind": "policy",
+    "services": [
+      "Noise Complaint"
+    ]
+  },
+  {
+    "city": "elpaso",
+    "start": "2025-09-01",
+    "end": "2025-09-01",
+    "title": "City consolidated code enforcement",
+    "detail": "The city created a department covering issues including overgrown vegetation, illegal dumping and parking violations.",
+    "url": "https://www.elpasotexas.gov/assets/Documents/CoEP/Internal-Audit/Audit-Reports/2026/10-Code-Enforcement-Division-Audit-Report-April-2-2026.pdf#page=8",
+    "source": "El Paso Internal Audit",
+    "kind": "policy",
+    "services": [
+      "Overgrown Grass/Weeds/Trash",
+      "Illegal Dumping on City or Private Property",
+      "Junk Vehicles / Abandoned Autos",
+      "Parking Complaint",
+      "Sidewalk Obstruction"
+    ]
+  },
+  {
+    "city": "elpaso",
+    "start": "2025-09-19",
+    "end": "2025-09-19",
+    "title": "A sharp jump in September rainfall",
+    "detail": "The El Paso rainfall record shows a sharp rise on September 19 in a month that finished with 2.97 inches, nearly twice normal.",
+    "url": "https://www.weather.gov/media/epz/climat/2025SEPPDFDigest.pdf#page=11",
+    "source": "National Weather Service",
+    "kind": "weather",
+    "services": []
+  },
+  {
+    "city": "elpaso",
+    "start": "2025-10-13",
+    "end": "2025-10-13",
+    "title": "City urged residents to report potholes",
+    "detail": "El Paso’s streets director described how water entering cracks can weaken pavement before potholes appear.",
+    "url": "https://kvia.com/news/el-paso/2025/10/13/city-urges-el-paso-residents-to-report-potholes-after-storms/",
+    "source": "KVIA",
+    "kind": "news",
+    "services": [
+      "Pothole"
+    ]
+  },
+  {
+    "city": "elpaso",
+    "start": "2026-01-23",
+    "end": "2026-01-26",
+    "title": "Winter storm and cold front",
+    "detail": "The National Weather Service recorded heavy rain in parts of the region January 23–25 and a cold front lasting into January 26.",
+    "url": "https://www.weather.gov/media/epz/climat/2026JANPDFDigest.pdf#page=2",
+    "source": "National Weather Service",
+    "kind": "weather",
+    "services": []
+  },
+  {
+    "city": "elpaso",
+    "start": "2026-02-03",
+    "end": "2026-02-03",
+    "title": "Council approved street resurfacing",
+    "detail": "El Paso approved two contracts allowing up to $66 million in pavement resurfacing over two years.",
+    "url": "https://www.elpasotexas.gov/assets/Press-Releases/2026.02.03-NEWS-RELEASE_Council-Approves-Two-Years-of-Street-Resurfacing-Improvements.pdf",
+    "source": "City of El Paso",
+    "kind": "policy",
+    "services": [
+      "Pothole",
+      "Pavement Markings or Striping"
+    ]
+  },
+  {
+    "city": "elpaso",
+    "start": "2026-06-14",
+    "end": "2026-06-14",
+    "title": "Flash flood warning",
+    "detail": "Evening thunderstorms brought heavy rain and reports of flooded roads in El Paso County.",
+    "url": "https://www.aol.com/articles/flash-flood-warning-severe-t-015528000.html",
+    "source": "KTSM via AOL",
+    "kind": "weather",
+    "services": []
+  },
+  {
+    "city": "elpaso",
+    "start": "2026-07-04",
+    "end": "2026-07-04",
+    "title": "Fireworks at Southwest University Park",
+    "detail": "The downtown events calendar listed a ballpark fireworks display and live performances at the convention center.",
+    "url": "https://downtownelpaso.com/events-calendar/2026-07-04/",
+    "source": "Downtown El Paso",
+    "kind": "news",
+    "services": [
+      "Noise Complaint"
+    ]
+  },
+  {
+    "city": "elpaso",
+    "start": "2026-08-27",
+    "end": "2026-08-27",
+    "title": "City announced 255 solar lights",
+    "detail": "The installation plan includes 135 lights along roadways and 120 in parks.",
+    "url": "https://www.elpasotexas.gov/assets/Press-Releases/2026.08.27-NEWS-RELEASE_City-Begins-Installation-of-255-Solar-Lights-Across-El-Paso.pdf",
+    "source": "City of El Paso",
+    "kind": "news",
+    "services": [
+      "Street Light Illumination",
+      "Streetlight Brightness Problem",
+      "Park or Trail Light Not Working",
+      "Light Out"
+    ]
+  },
+  {
+    "city": "elpaso",
+    "start": "2026-09-23",
+    "end": "2026-09-23",
+    "title": "Flooding and signal malfunctions",
+    "detail": "KVIA reported 57 storm calls to the fire department, including damaged roads and malfunctioning traffic signals, separate from 311 reports.",
+    "url": "https://kvia.com/news/el-paso/2026/09/23/heavy-rain-causes-leaks-at-el-paso-airport-sinkhole-in-central/",
+    "source": "KVIA",
+    "kind": "weather",
+    "services": []
+  },
+  {
+    "city": "elpaso",
+    "start": "2026-10-19",
+    "end": "2026-10-24",
+    "title": "Two Pacific storms crossed the region",
+    "detail": "The El Paso forecast office documented regional downpours and hail on October 19–20 and a second storm on October 22–24.",
+    "url": "https://www.weather.gov/media/epz/climat/2026OCTPDFDigest.pdf#page=2",
+    "source": "National Weather Service",
+    "kind": "weather",
+    "services": []
+  },
+  {
+    "city": "sf",
+    "start": "2026-11-23",
+    "end": "2026-11-25",
+    "title": "Storm parking changes",
+    "detail": "SFMTA paused meter and time-limit enforcement during storm preparations while retaining certain safety checks.",
+    "url": "https://www.sfmta.com/travel-updates/november-weather-impacts-november-23-27-2026",
+    "source": "SFMTA",
+    "kind": "policy",
+    "services": [
+      "Parking Enforcement"
+    ]
+  },
+  {
+    "city": "austin",
+    "start": "2026-11-26",
+    "end": "2026-11-27",
+    "title": "Thanksgiving service changes",
+    "detail": "Austin closed administrative offices Thursday and Friday and moved those days’ curbside pickups back one day.",
+    "url": "https://www.austintexas.gov/communications/news/city-austin-closures-thanksgiving-2026",
+    "source": "City of Austin",
+    "kind": "closure",
+    "services": []
+  },
+  {
+    "city": "dc",
+    "start": "2026-11-26",
+    "end": "2026-11-28",
+    "title": "Thanksgiving collection changes",
+    "detail": "The District pushed Thursday and Friday trash, recycling and food waste collections back one day.",
+    "url": "https://mayor.dc.gov/node/1854166",
+    "source": "DC Mayor’s Office",
+    "kind": "closure",
+    "services": []
+  },
+  {
+    "city": "elpaso",
+    "start": "2026-11-26",
+    "end": "2026-11-27",
+    "title": "Thanksgiving office closures",
+    "detail": "El Paso closed administrative offices Thursday and Friday and scheduled makeup trash collection for Monday, November 30.",
+    "url": "https://sunmetro.net/assets/Press-Releases/2026.11.23-NEWS-RELEASE_2026-Thanksgiving-Holiday-Schedule-City-of-El-Paso.pdf",
+    "source": "City of El Paso",
+    "kind": "closure",
+    "services": []
+  },
+  {
+    "city": "elpaso",
+    "start": "2026-11-30",
+    "end": "2026-12-01",
+    "title": "Nighttime signal shutdown at Artcraft",
+    "detail": "TxDOT scheduled signal outages at North and South Desert near Artcraft and Paseo del Norte from 9 pm to 1 am for electrical work.",
+    "url": "https://x.com/txdotelp/status/2125676545339502753",
+    "source": "TxDOT El Paso",
+    "kind": "news",
+    "services": [
+      "Traffic Signal"
+    ]
+  },
+  {
+    "city": "elpaso",
+    "start": "2026-12-14",
+    "end": "2026-12-18",
+    "title": "North Loop signal upgrades",
+    "detail": "TxDOT scheduled signal work and alternating lane closures on North Loop between Angel Garcia and Barnhart.",
+    "url": "https://www.aol.com/articles/txdot-road-closures-el-paso-225346000.html",
+    "source": "KTSM via AOL",
+    "kind": "news",
+    "services": [
+      "Traffic Signal"
+    ]
+  },
+  {
+    "city": "elpaso",
+    "start": "2026-12-22",
+    "end": "2026-12-22",
+    "title": "High winds in El Paso County",
+    "detail": "The National Weather Service issued a wind advisory for eastern and central El Paso County with gusts up to 50 mph possible.",
+    "url": "https://www.aol.com/articles/high-wind-warning-canceled-parts-230448000.html",
+    "source": "KTSM via AOL",
+    "kind": "weather",
+    "services": []
+  },
+  {
+    "city": "austin",
+    "start": "2026-12-24",
+    "end": "2026-12-25",
+    "title": "Holiday office closures",
+    "detail": "Austin closed administrative offices on both days and moved Friday trash, recycling and compost pickup to Saturday.",
+    "url": "https://www.austintexas.gov/communications/news/city-austin-closures-christmas-2026-and-new-years-2027",
+    "source": "City of Austin",
+    "kind": "closure",
+    "services": []
+  },
+  {
+    "city": "dc",
+    "start": "2026-12-25",
+    "end": "2026-12-26",
+    "title": "Christmas collection changes",
+    "detail": "The District moved Friday household collections to Saturday and paused leaf collection on Christmas Day.",
+    "url": "https://dpw.dc.gov/release/modified-district-government-services-christmas-day-0",
+    "source": "DC Public Works",
+    "kind": "closure",
+    "services": []
+  },
+  {
+    "city": "elpaso",
+    "start": "2026-12-25",
+    "end": "2026-12-25",
+    "title": "Christmas closure and delayed pickups",
+    "detail": "El Paso closed administrative offices on Christmas Day and moved Friday trash and recycling pickups to Monday, December 28.",
+    "url": "https://sunmetro.net/assets/Press-Releases/2026.12.23-NEWS-RELEASE_2026-December-Holiday-Schedule-1.pdf",
+    "source": "City of El Paso",
+    "kind": "closure",
+    "services": []
+  },
+  {
+    "city": "sf",
+    "start": "2026-12-25",
+    "end": "2026-12-25",
+    "title": "Holiday parking rules",
+    "detail": "San Francisco suspended enforcement of parking meters, residential permits and street sweeping restrictions on Christmas Day.",
+    "url": "https://www.sfmta.com/press-releases/sfmta-transit-and-traffic-advisory-two-holiday-weeks-including-christmas-and-new-year-days-thursday-december-24-2026-through-wednesday-january-6-2027",
+    "source": "SFMTA",
+    "kind": "policy",
+    "services": [
+      "Parking Enforcement"
+    ]
+  }
+]

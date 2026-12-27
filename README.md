@@ -4,7 +4,7 @@ Explore public 311 service requests in Washington, DC, El Paso, Austin and San F
 
 [Open CityScope](https://ivangris.github.io/ai-evaluation-lab/) · [El Paso map](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso#map) · [Compare El Paso with Austin](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&against=austin#compare) · [Download source](https://github.com/ivangris/ai-evaluation-lab/archive/refs/heads/main.zip)
 
-![CityScope in Washington, DC, with service totals, request density and a comparison with the previous month](docs/cityscope.png)
+![El Paso overview with city highlights, request density and volume across two periods](docs/cityscope.png)
 
 ## Working with a report
 
@@ -13,9 +13,22 @@ Explore public 311 service requests in Washington, DC, El Paso, Austin and San F
 - Compare any two cities. The share chart divides each interval by that city's total for the period. Service group shares show the composition of requests. Neither measure adjusts for population.
 - Copy the URL to share the selected cities, filters and rolling reporting window. Export CSV saves the currently selected report by city, date and service, with status counts and map coverage.
 
+## Explore a finding
+
+CityScope opens in El Paso. In each city, select a highlight to open **Insights** with the service and dates already set. Switch between the two map periods, zoom to the busiest grid cell, or pick a day in the volume chart. Use **Custom dates** for 1–90 days in the available history. The comparison can use the immediately preceding period, an earlier period beginning on the same weekday, a year earlier where available, or a custom earlier start. Both windows have the same length and cannot overlap.
+
+- [Traffic signals](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&service=Traffic+Signal#insights) tracks the latest 30 days. Rises and drops rank by the change in count among services with at least five reports in each period and an absolute change of three or more.
+- [July 4 noise complaints](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&service=Noise+Complaint&on=2026-07-04&vs=2025-07-04#insights) compares two specific dates. An annual highlight requires the two highest daily counts for a service to fall on the same calendar date in different years, with at least eight reports on each day.
+- [January 26 potholes](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&service=Pothole&on=2026-01-26&vs=weekdays#insights) includes the preceding three days of precipitation. Monthly patterns rank only complete months. Wettest-month rankings also require complete station coverage.
+- [Code enforcement and vegetation](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&service=Overgrown+Grass%2FWeeds%2FTrash&on=2025-09-01&until=2025-09-28&vs=previous#insights) compares the 28 days before a change with the 28 days beginning on its date. Each contains four of each weekday. The service includes trash. Counts can change with reporting behavior, weather or city operations, so the difference cannot establish a policy effect.
+
+Insights combines the selected city's published requests with [ACIS observations](https://docs.rcc-acis.org/acisws/) from one station per city and [federal observances](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/). The El Paso station also has [NOAA 1991–2020 monthly normals](https://www.ncei.noaa.gov/access/us-climate-normals/). Local rainfall can differ from the station. Wet and dry averages exclude trace amounts and require complete coverage and at least three days of the indicated type. For periods of 14 days or longer, the weekday adjustment weights each earlier weekday average by its frequency in the selected period.
+
+The [local timeline](city/public/context/events.json) contains selected events with dated sources. Separate daily checks of [El Paso](https://www.elpasotexas.gov/news) and [Sun Metro](https://sunmetro.net/about/news-releases) add relevant press links by publication date. These indexes have limited coverage. Weather and notice outages use available cached records. Missing weather is never treated as zero. Timeline maps show reports during the listed dates across the selected area and service. They cannot identify which reports relate to an event.
+
 ## Data and limits
 
-The map and reports use 180 days ending on the latest common reporting day before today. A scheduled [GitHub Actions workflow](.github/workflows/pages.yml) requests a new snapshot daily at 16:27 UTC. It verifies all four feeds, runs unit and browser tests, then deploys to Pages. A failed refresh leaves the previous deployment in place. The checked-in data is a reproducible starting snapshot. The deployed files advance independently.
+All cities share 180 days ending on the latest common reporting day before today. El Paso Insights extends back to April 1, 2025. A scheduled [GitHub Actions workflow](.github/workflows/pages.yml) requests a new snapshot daily at 16:27 UTC. It verifies all four feeds, runs unit and browser tests, then deploys to Pages. A failed refresh leaves the previous deployment in place. The checked-in data is a reproducible starting snapshot. The deployed files advance independently.
 
 While the dashboard is visible, the separate citywide badge checks a public count endpoint at launch and every five minutes. DC and El Paso count reports created today. Austin and San Francisco show the latest day available in a six-day window. The badge excludes dashboard filters. The daily reports work even if a browser cannot reach a city service.
 

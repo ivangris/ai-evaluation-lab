@@ -213,12 +213,14 @@ export function RequestMap({
   summary,
   large = false,
   onExpand,
+  hotspot = false,
   mode,
   setMode,
 }: {
   summary: Summary
   large?: boolean
   onExpand?: () => void
+  hotspot?: boolean
   mode: string
   setMode: (s: string) => void
 }) {
@@ -230,6 +232,7 @@ export function RequestMap({
   const city = summary.d.city,
     heat = mode === 'Heatmap'
   const active = useRef({ summary, heat })
+  const focusTop = useRef(() => {})
   const reset = () => {
     const m = instance.current,
       city = cities[summary.d.city]
@@ -288,6 +291,14 @@ export function RequestMap({
       return result
     }
     map.on('moveend redraw', paint)
+    focusTop.current = () => {
+      const cell = active.current.summary.cells[0]
+      if (!cell) return
+      map.setView([cell.lat, cell.lon], 14.6, { animate: false })
+      paint()
+      const hit = pts.find((p) => p.rows.includes(0))
+      if (hit) pick(hit)
+    }
     map.on('click', (e) => {
       pick(nearest(e.containerPoint))
       hint(null)
@@ -353,7 +364,11 @@ export function RequestMap({
             </select>
           </label>
           {onExpand && (
-            <button className="square" aria-label="Expand map" onClick={onExpand}>
+            <button
+              className="square"
+              aria-label={large ? 'Collapse map' : 'Expand map'}
+              onClick={onExpand}
+            >
               <Expand size={16} />
             </button>
           )}
@@ -404,6 +419,7 @@ export function RequestMap({
             {num(hover.value)} {hover.value === 1 ? 'request' : 'requests'}
           </div>
         )}
+        {selected && <span className="selected-spot" style={{ left: selected.x, top: selected.y }} />}
         {selected && (
           <div className="map-detail">
             <button aria-label="Close location" onClick={() => pick(null)}>
@@ -434,6 +450,15 @@ export function RequestMap({
           </a>
         </div>
       </div>
+      {hotspot && summary.mapped > 0 && (
+        <button type="button" className="hotspot" onClick={() => focusTop.current()}>
+          <MapPin size={15} />
+          Busiest 500 m cell{' '}
+          <b>
+            {num(summary.cells[0].total)} {summary.cells[0].total === 1 ? 'request' : 'requests'}
+          </b>
+        </button>
+      )}
     </section>
   )
 }

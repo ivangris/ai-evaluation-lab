@@ -14,12 +14,12 @@
     "smoke": "node scripts/city-smoke.mjs && node scripts/smoke.mjs",
     "stage:pages": "node scripts/stage-pages.mjs",
     "build": "tsc -p city && vite build --config vite.city.config.ts",
-    "refresh": "python scripts/refresh_cities.py && python scripts/check_city_data.py",
+    "refresh": "python scripts/refresh_cities.py && python scripts/check_city_data.py && python scripts/history.py && python scripts/weather.py && python scripts/notices.py",
     "build:archive": "npm run verify:sql && tsc --noEmit && vite build && node scripts/check-build.mjs",
     "preview": "vite preview --config vite.city.config.ts --host 127.0.0.1",
     "build:lab": "vite build --config vite.local.config.ts",
     "lab": "npm run build:lab && node scripts/local-lab.mjs",
-    "verify": "npm test && python scripts/check_city_data.py && npm run build && npm run build:archive && npm run build:lab"
+    "verify": "npm test && python scripts/check_city_data.py && python scripts/history.py --check && python scripts/check_weather.py && python scripts/check_events.py && npm run build && npm run build:archive && npm run build:lab"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.6",

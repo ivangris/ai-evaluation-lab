@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   X,
   CircleHelp,
+  Sparkles,
 } from 'lucide-react'
 import {
   cities,
@@ -31,6 +32,7 @@ import {
   pct,
   live,
   download,
+  binary,
   type City,
   type Dataset,
   type Selection,
@@ -38,13 +40,25 @@ import {
   type Report,
 } from './data'
 import { RequestMap } from './Map'
+import { Highlights, InsightPage } from './Insights'
+import {
+  analysis,
+  joinHistory,
+  type Story,
+  type Station,
+  type EventRecord,
+  type Notice,
+  spanLabel,
+} from './findings'
 import { Indicators, Trends, Services, Mix, Comparison, filteredNames, filteredValues } from './Charts'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/manrope'
 import './styles.css'
+import './insights.css'
 
 const tabs = [
   ['overview', 'Overview', LayoutDashboard],
+  ['insights', 'Insights', Sparkles],
   ['map', 'Map explorer', Map],
   ['compare', 'Compare cities', ArrowLeftRight],
 ] as const
@@ -54,7 +68,7 @@ function tab(): Tab {
 }
 function fromURL() {
   const query = new URLSearchParams(location.search)
-  const city = ids.find((c) => c === query.get('city')) || 'dc'
+  const city = ids.find((c) => c === query.get('city')) || 'elpaso'
   const against =
     ids.find((c) => c !== city && c === query.get('against')) || (city === 'elpaso' ? 'dc' : 'elpaso')
   const days = Number(query.get('days')),
@@ -68,12 +82,16 @@ function fromURL() {
     group: (query.get('group') || '').slice(0, 60),
     service: (query.get('service') || '').slice(0, 200),
     status: status === 'open' || status === 'closed' || status === 'other' ? status : 'total',
+    focus: query.has('on')
+      ? { start: query.get('on')!, end: query.get('until') || query.get('on')! }
+      : undefined,
+    vs: query.get('vs') || undefined,
   }
   return { city, against, selection }
 }
 function urlFor(city: City, second: City, filter: Selection, page: Tab) {
   const query = new URLSearchParams()
-  if (city !== 'dc') query.set('city', city)
+  query.set('city', city)
   if (page === 'compare') query.set('against', second)
   if (filter.start !== 150 || filter.end !== 179)
     query.set('days', String(1 + filter.end - filter.start))
@@ -81,6 +99,13 @@ function urlFor(city: City, second: City, filter: Selection, page: Tab) {
   if (filter.status !== 'total') query.set('status', filter.status)
   if (filter.group) query.set('group', filter.group)
   if (filter.service && page !== 'compare') query.set('service', filter.service)
+  if (page === 'insights') {
+    if (filter.focus) {
+      query.set('on', filter.focus.start)
+      if (filter.focus.start !== filter.focus.end) query.set('until', filter.focus.end)
+    }
+    if (filter.vs) query.set('vs', filter.vs)
+  }
   return location.pathname + (query.size ? '?' + query : '') + '#' + page
 }
 function CitySelect({
@@ -187,12 +212,23 @@ function Modal({
   )
 }
 type FormProps = { f: Selection; update: (f: Selection) => void; close: () => void }
-function Dates({ f, update, close, m }: { m: Manifest } & FormProps) {
-  const [a, start] = useState(iso(m.start, f.start)),
-    [b, end] = useState(iso(m.start, f.end))
+function Dates({
+  f,
+  update,
+  close,
+  m,
+  historyStart,
+}: { m: Manifest; historyStart?: string } & FormProps) {
+  const [a, start] = useState((historyStart && f.focus?.start) || iso(m.start, f.start)),
+    [b, end] = useState((historyStart && f.focus?.end) || iso(m.start, f.end))
   const offset = (d: string) => (Date.parse(d) - Date.parse(m.start)) / 86400000
   const n = offset(b) - offset(a) + 1,
-    valid = !!a && !!b && n >= 2 && offset(a) >= n && offset(b) <= 179
+    valid =
+      !!a &&
+      !!b &&
+      (historyStart
+        ? n >= 1 && n <= 90 && a >= historyStart && b <= m.end
+        : n >= 2 && offset(a) >= n && offset(b) <= 179)
   return (
     <Modal title="Reporting period" close={close}>
       <div className="fields">
@@ -215,8 +251,8 @@ function Dates({ f, update, close, m }: { m: Manifest } & FormProps) {
             From
             <input
               type="date"
-              min={iso(m.start, 2)}
-              max={iso(m.end, -1)}
+              min={historyStart || iso(m.start, 2)}
+              max={historyStart ? m.end : iso(m.end, -1)}
               value={a}
               onChange={(e) => start(e.target.value)}
             />
@@ -225,7 +261,7 @@ function Dates({ f, update, close, m }: { m: Manifest } & FormProps) {
             Through
             <input
               type="date"
-              min={iso(m.start, 3)}
+              min={historyStart || iso(m.start, 3)}
               max={m.end}
               value={b}
               onChange={(e) => end(e.target.value)}
@@ -234,17 +270,31 @@ function Dates({ f, update, close, m }: { m: Manifest } & FormProps) {
         </div>
         <p>
           {valid
-            ? 'Compared with ' + rangeLabel(m.start, offset(a) - n, offset(a) - 1)
-            : 'Choose 2–90 days with an equal prior period available since ' +
-              dateLabel(m.start, true) +
-              '.'}
+            ? historyStart && iso(a, -n) < historyStart
+              ? 'No earlier period covers all selected dates.'
+              : 'Compared with ' + rangeLabel(m.start, offset(a) - n, offset(a) - 1)
+            : historyStart
+              ? 'Choose 1–90 days from ' +
+                dateLabel(historyStart, true) +
+                ' through ' +
+                dateLabel(m.end, true) +
+                '.'
+              : 'Choose 2–90 days with an equal prior period available since ' +
+                dateLabel(m.start, true) +
+                '.'}
         </p>
         <div className="form-actions">
           <button onClick={close}>Cancel</button>
           <button
             disabled={!valid}
             className="primary"
-            onClick={() => update({ ...f, start: offset(a), end: offset(b) })}
+            onClick={() =>
+              update(
+                n < 2 || offset(a) < n
+                  ? { ...f, focus: { start: a, end: b }, vs: undefined }
+                  : { ...f, start: offset(a), end: offset(b), focus: undefined, vs: undefined },
+              )
+            }
           >
             Apply dates
           </button>
@@ -363,6 +413,22 @@ function Sources({ m, close, refresh }: { m: Manifest; close: () => void; refres
           . CityScope groups records by local creation date, service, status and approximate location.
         </p>
         <p>
+          Insights use{' '}
+          <a
+            href="https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            US federal holidays
+          </a>{' '}
+          and{' '}
+          <a target="_blank" rel="noreferrer" href="https://docs.rcc-acis.org/acisws/">
+            ACIS station observations
+          </a>
+          . El Paso includes earlier EP311 records from April 2025. Local events link to their sources.
+          El Paso and Sun Metro release indexes are checked daily.
+        </p>
+        <p>
           Map data ©{' '}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
             OpenStreetMap contributors
@@ -405,9 +471,17 @@ function Guide({ close }: { close: () => void }) {
         <div>
           <b>Change</b>
           <p>
-            Each period compares with the same number of preceding days. Closure rate changes use
+            The default comparison uses the same number of preceding days. Closure rate changes use
             percentage points (pp). An arrow indicates direction. “New” means there were no prior
             requests.
+          </p>
+        </div>
+        <div>
+          <b>City highlights</b>
+          <p>
+            Rises and drops rank by the change in report count. A service needs five reports in each
+            period and a change of at least three. Annual peaks match the two busiest dates across the
+            available history.
           </p>
         </div>
         <div>
@@ -525,6 +599,10 @@ function App() {
   const [dialog, show] = useState(''),
     close = () => show('')
   const compare = page === 'compare'
+  const [archive, setArchive] = useState<Dataset>()
+  const [stations, setStations] = useState<Partial<Record<City, Station>>>({})
+  const [events, setEvents] = useState<EventRecord[]>([])
+  const [notices, setNotices] = useState<Notice[]>([])
   const refresh = () => {
     fail(false)
     setVersion((k) => k + 1)
@@ -537,7 +615,7 @@ function App() {
   const pick = (c: City) => {
     if (c === second) change(city)
     setCity(c)
-    setFilter((o) => ({ ...o, service: '' }))
+    setFilter((o) => ({ ...o, service: '', focus: undefined, vs: undefined }))
   }
   const chooseGroup = (g: string) =>
     setFilter((o) => ({ ...o, group: g === o.group ? '' : g, service: '' }))
@@ -582,6 +660,46 @@ function App() {
   }, [version])
   useEffect(() => {
     if (!m) return
+    let current = true
+    const get = async (file: string) => {
+      const response = await fetch('./context/' + file + '.json?v=' + encodeURIComponent(m.checked))
+      if (!response.ok) throw Error(file)
+      return response.json()
+    }
+    get('weather')
+      .then((v) => {
+        if (current) setStations(v.cities)
+      })
+      .catch(() => {
+        if (current) setStations({})
+      })
+    get('events')
+      .then((v) => {
+        if (current) setEvents(v)
+      })
+      .catch(() => {
+        if (current) setEvents([])
+      })
+    get('notices')
+      .then((v) => {
+        if (current) setNotices(v)
+      })
+      .catch(() => {
+        if (current) setNotices([])
+      })
+    binary<Dataset>('./context/elpaso.bin?v=' + encodeURIComponent(m.checked))
+      .then((v) => {
+        if (current) setArchive(v)
+      })
+      .catch(() => {
+        if (current) setArchive(undefined)
+      })
+    return () => {
+      current = false
+    }
+  }, [m])
+  useEffect(() => {
+    if (!m) return
     let active = true
     const need = (compare ? [city, second] : [city]).filter((id) => !files[id])
     if (need.length) {
@@ -600,6 +718,30 @@ function App() {
     }
   }, [m, city, second, compare])
   const a = useMemo(() => files[city] && report(files[city]!, f), [files[city], f])
+  const extended = useMemo(() => {
+    const data = files[city]
+    return data && city === 'elpaso' && archive ? joinHistory(data, archive) : data
+  }, [files[city], archive, city])
+  const inspection = useMemo(
+    () => (a && extended && page === 'insights' ? analysis(extended, a.current) : null),
+    [extended, a, page],
+  )
+  const inspect = (story: Story) => {
+    const next: Selection = {
+      ...f,
+      service: story.service,
+      focus: story.focus,
+      vs: story.vs || (story.focus && story.focus.start === story.focus.end ? 'weekdays' : undefined),
+    }
+    history.pushState(
+      { city, second, filter: next, page: 'insights' },
+      '',
+      urlFor(city, second, next, 'insights'),
+    )
+    setFilter(next)
+    setPage('insights')
+    window.scrollTo(0, 0)
+  }
   const b = useMemo(
     () => (compare && files[second] ? report(files[second]!, f) : undefined),
     [files[second], compare, f],
@@ -654,13 +796,18 @@ function App() {
               )}
             </div>
             <p>
-              311 service requests <span>·</span> {m && rangeLabel(m.start, f.start, f.end)}
+              311 service requests <span>·</span>{' '}
+              {inspection ? spanLabel(inspection.dates) : m && rangeLabel(m.start, f.start, f.end)}
             </p>
           </div>
           <div className="controls">
             <button disabled={!m} onClick={() => show('dates')}>
               <CalendarDays />
-              {f.end === 179 ? 'Last ' + n + ' days' : 'Custom dates'}
+              {inspection && f.focus
+                ? 'Custom dates'
+                : f.end === 179
+                  ? 'Last ' + n + ' days'
+                  : 'Custom dates'}
               <ChevronDown size={15} />
             </button>
             <button disabled={!ready} onClick={() => show('filters')}>
@@ -670,7 +817,10 @@ function App() {
             <button
               className="primary"
               disabled={!ready}
-              onClick={() => a && download(b ? [a.current, b.current] : [a.current])}
+              onClick={() =>
+                a &&
+                download(inspection ? [inspection.actual] : b ? [a.current, b.current] : [a.current])
+              }
             >
               <Download /> Export CSV
             </button>
@@ -696,7 +846,9 @@ function App() {
                 <X size={13} />
               </button>
             ))}
-            <button onClick={() => update({ ...initial, start: f.start, end: f.end })}>Clear all</button>
+            <button onClick={() => update({ ...f, group: '', service: '', status: 'total' })}>
+              Clear all
+            </button>
           </div>
         )}
         {error && (
@@ -711,7 +863,18 @@ function App() {
         )}
         {ready && a && m && (
           <>
-            {compare && b ? (
+            {inspection ? (
+              <InsightPage
+                key={city}
+                info={inspection}
+                f={f}
+                update={update}
+                {...mapProps}
+                events={events}
+                notices={notices}
+                station={stations[city]}
+              />
+            ) : compare && b ? (
               <div className="stack">
                 <div className="twins">
                   <CitySummary r={a} choose={pick} second={false} exclude={second} />
@@ -751,6 +914,7 @@ function App() {
             ) : (
               <div className="stack">
                 <Indicators r={a} />
+                <Highlights r={a} history={extended} inspect={inspect} />
                 <div className="panels">
                   <RequestMap
                     summary={a.current}
@@ -769,12 +933,14 @@ function App() {
             )}
             <footer>
               <span>
-                {compare
-                  ? 'Both cities'
-                  : num(a.current.mapped) +
-                    ' mapped · ' +
-                    num(a.current.total.other) +
-                    ' with other statuses'}{' '}
+                {inspection
+                  ? num(inspection.actual.mapped) + ' mapped'
+                  : compare
+                    ? 'Both cities'
+                    : num(a.current.mapped) +
+                      ' mapped · ' +
+                      num(a.current.total.other) +
+                      ' with other statuses'}{' '}
                 · Updated {dateLabel(m.checked.slice(0, 10), true)}
               </span>
               <button onClick={() => show('guide')}>
@@ -783,7 +949,9 @@ function App() {
             </footer>
           </>
         )}
-        {dialog === 'dates' && m && <Dates m={m} f={f} update={update} close={close} />}
+        {dialog === 'dates' && m && (
+          <Dates m={m} f={f} update={update} close={close} historyStart={inspection?.actual.d.start} />
+        )}
         {dialog === 'filters' && a && (
           <Filters
             f={f}

@@ -130,14 +130,14 @@ def source_counts(city):
     return counts
 
 
-def verify_city(folder, city, start, total, raw):
+def verify_city(folder, city, start, total, raw, days=DAYS):
     with gzip.open(folder / f"{city}.bin", "rt", encoding="utf-8") as f:
         data = json.load(f)
     require(set(data) == {"city", "start", "count", "mapped", "types", "grid", "days"},
             f"{city}: unexpected public fields")
     require(data["city"] == city and data["start"] == start.isoformat(),
             f"{city}: city or date mismatch")
-    require(type(data["days"]) is list and len(data["days"]) == DAYS, f"{city}: incomplete window")
+    require(type(data["days"]) is list and len(data["days"]) == days, f"{city}: incomplete window")
     require(all(type(n) is int for n in (total, data["count"], data["mapped"])),
             f"{city}: invalid totals")
     grid, width, height = geometry(city)

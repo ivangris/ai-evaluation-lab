@@ -43,9 +43,13 @@ const expected = new Set([
   'mark.svg',
   'notices.txt',
   'data/manifest.json',
+  'context/events.json',
+  'context/notices.json',
+  'context/elpaso.bin',
+  'context/weather.json',
   ...cities.flatMap((city) => ['data/' + city + '.bin', 'streets/' + city + '.bin']),
 ])
-const allowedDirs = ['assets', 'data', 'streets', 'lab', 'guides']
+const allowedDirs = ['assets', 'data', 'streets', 'lab', 'guides', 'context']
 for (const raw of readdirSync(folder, { recursive: true })) {
   const file = raw.replaceAll('\\', '/')
   const info = lstatSync(join(folder, file))

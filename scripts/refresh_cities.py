@@ -80,16 +80,16 @@ def family(service):
     return next((name for name, pat in GROUPS.items() if re.search(rf"\b(?:{pat})\b", text)),
                 "Other services")
 
-def aggregate(city, rows, start):
+def aggregate(city, rows, start, period=PERIOD):
     south, north, west, east = CITIES[city][1]
     dy = 0.5 / 111.32
     dx = dy / math.cos(math.radians((south+north)/2))
     services = {}
-    days = [defaultdict(lambda: [0, 0, 0]) for _ in range(PERIOD)]
+    days = [defaultdict(lambda: [0, 0, 0]) for _ in range(period)]
     count, mapped = 0, 0
     for created, service, lat, lon, state, _ in rows:
         offset = (date.fromisoformat(created) - start).days
-        if not 0 <= offset < PERIOD:
+        if not 0 <= offset < period:
             raise ValueError("Source returned dates outside the reporting period")
         if not service or len(service) > 200 or re.search(r"[<>\x00-\x1f]", service):
             raise ValueError("Invalid service field")
