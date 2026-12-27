@@ -19,6 +19,7 @@ BOUNDS = {
     "elpaso": (31.55, 32.08, -106.68, -106.10),
     "austin": (30.05, 30.60, -98.04, -97.41),
     "sf": (37.70, 37.85, -122.53, -122.33),
+    "houston": (29.45, 30.20, -95.85, -95.00),
 }
 FAMILIES = {
     "Graffiti", "Lighting & signals", "Parking & vehicles", "Trees & parks",
@@ -133,7 +134,11 @@ def source_counts(city):
 def verify_city(folder, city, start, total, raw, days=DAYS):
     with gzip.open(folder / f"{city}.bin", "rt", encoding="utf-8") as f:
         data = json.load(f)
-    require(set(data) == {"city", "start", "count", "mapped", "types", "grid", "days"},
+    fields = {"city", "start", "count", "mapped", "types", "grid", "days"}
+    if city == "elpaso":
+        fields.add("districts")
+        require(len(data.get("districts", [])) == days, "Missing El Paso district assignments")
+    require(set(data) == fields,
             f"{city}: unexpected public fields")
     require(data["city"] == city and data["start"] == start.isoformat(),
             f"{city}: city or date mismatch")
@@ -150,15 +155,23 @@ def verify_city(folder, city, start, total, raw, days=DAYS):
     statuses = [0, 0, 0]
     mapped = 0
     used = set()
+    areas = Counter()
     for offset, day in enumerate(data["days"]):
         stamp = (start + timedelta(days=offset)).isoformat()
         context = f"{city} {stamp}"
         require(type(day) is list and day and len(day) % 6 == 0
                 and all(type(v) is int for v in day), f"{context}: malformed daily counts")
         previous = None
+        districts = data["districts"][offset] if city == "elpaso" else None
+        if districts is not None:
+            require(len(districts)*6 == len(day) and all(type(v) is int and 0<=v<=8 for v in districts),
+                    f"{context}: invalid district index")
         for i in range(0, len(day), 6):
             service, x, y, *counts = day[i:i + 6]
-            key = service, x, y
+            district = districts[i//6] if districts is not None else 0
+            require(not district or x>=0, "Unmapped request attributed to district")
+            areas[district] += sum(counts)
+            key = service, x, y, district
             require(previous is None or previous < key, f"{context}: duplicate or unsorted cell")
             previous = key
             require(0 <= service < len(services), f"{context}: invalid service index")
@@ -171,11 +184,17 @@ def verify_city(folder, city, start, total, raw, days=DAYS):
                 statuses[j] += count
                 if expected is not None and count:
                     key = stamp, services[service][0], x, y, STATES[j]
-                    require(expected.pop(key, 0) == count, f"{context}: raw status count mismatch")
+                    expected[key] -= count
+                    require(expected[key] >= 0, f"{context}: raw status count mismatch")
+                    if not expected[key]:
+                        del expected[key]
     require(not expected, f"{city}: raw rows missing from public data")
     require(len(used) == len(services), f"{city}: unused services")
     require(sum(statuses) == data["count"] == total, f"{city}: totals disagree")
     require(mapped == data["mapped"] and mapped >= total * .7, f"{city}: invalid map coverage")
+    if city == "elpaso":
+        require(all(areas[i]>0 for i in range(1,9)) and areas[0]<.1*total, "District coverage changed")
+        print("El Paso counts by district (0 unassigned)", sorted(areas.items()))
     print(f"{city:7} {total:>8,} requests | {mapped:>8,} mapped | {len(used):3} services | "
           f"{statuses[0]:,} closed, {statuses[1]:,} open, {statuses[2]:,} other")
 
@@ -199,7 +218,7 @@ def main():
         verify_city(args.data, city, start, total, args.raw)
     print(f"Validated {sum(meta['totals'].values()):,} reports across {DAYS} days, {start} through {end}.")
     if args.raw:
-        print("All service, day, grid and status counts matched the four local source extracts.")
+        print("All service, day, grid and status counts matched the five local source extracts.")
 
 
 if __name__ == "__main__":

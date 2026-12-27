@@ -36,7 +36,7 @@ const notices = [
   .map((pkg) => pkg + '\n' + readFileSync('node_modules/' + pkg + '/LICENSE', 'utf8'))
   .join('\n\n')
 writeFileSync(join(folder, 'notices.txt'), notices)
-const cities = ['austin', 'dc', 'elpaso', 'sf']
+const cities = ['austin', 'dc', 'elpaso', 'sf', 'houston']
 const expected = new Set([
   ...Object.keys(publicFiles),
   'index.html',
@@ -45,9 +45,13 @@ const expected = new Set([
   'data/manifest.json',
   'context/events.json',
   'context/notices.json',
-  'context/elpaso.bin',
+  'context/districts.json',
   'context/weather.json',
-  ...cities.flatMap((city) => ['data/' + city + '.bin', 'streets/' + city + '.bin']),
+  ...cities.flatMap((city) => [
+    'context/' + city + '.bin',
+    'data/' + city + '.bin',
+    'streets/' + city + '.bin',
+  ]),
 ])
 const allowedDirs = ['assets', 'data', 'streets', 'lab', 'guides', 'context']
 for (const raw of readdirSync(folder, { recursive: true })) {

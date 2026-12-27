@@ -801,12 +801,7 @@ export function InsightPage({ info, f, update, events, notices, station, mode, s
         ) : b ? (
           <Trends r={{ current: s, prior: b }} inspect={jump} key={dates.start} />
         ) : (
-          <section className="panel single-day">
-            <div className="panel-head">
-              <h2>First published period</h2>
-            </div>
-            <p>No earlier comparison covers all {n} days.</p>
-          </section>
+          <Trends r={{ current: s, prior: s }} inspect={jump} solo key={dates.start} />
         )}
       </div>
       <div className="panels insight-lower" id="history-chart">

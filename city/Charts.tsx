@@ -16,6 +16,7 @@ import {
   Layers3,
 } from 'lucide-react'
 import { cities, dateLabel, iso, num, pct, type Counts, type Report, type Summary } from './data'
+import { per10k, rateLabel } from './population'
 
 const purple = '#6744ed',
   teal = '#00a68c',
@@ -176,6 +177,7 @@ export function Indicators({ r }: { r: Report }) {
 }
 const levels = [1, 2, 3, 4, 5, 6, 8, 10]
 function axis(max: number) {
+  if (max > 0 && max < 4) return Math.ceil(max * 25) / 25
   const pow = 10 ** Math.floor(Math.log10(Math.max(max, 4) / 4))
   return 4 * pow * (levels.find((n) => n >= max / (4 * pow)) || 10)
 }
@@ -184,25 +186,34 @@ export function Trends({
   r,
   second,
   inspect,
+  normalized = false,
+  solo = false,
+  areas = false,
 }: {
   r: Report
   second?: Summary
+  normalized?: boolean
+  solo?: boolean
+  areas?: boolean
   inspect?: (first: string, last: string) => void
 }) {
-  const [week, setWeek] = useState(false),
+  const [week, setWeek] = useState(r.current.days.length > 90),
     [focus, highlight] = useState(-1)
-  const [relative, scale] = useState(false)
+  const [relative, scale] = useState(areas)
   const [metric, setMetric] = useState<keyof Counts>('total')
   const split = week && r.current.days.length > 7 ? 7 : 1
   const id = useId()
-  const series = [r.current, second || r.prior].map((s, i) => {
+  const series = (solo ? [r.current] : [r.current, second || r.prior]).map((s, i) => {
     const pts: number[] = []
     s.days.forEach((d, j) => {
       const n = Math.floor(j / split)
       pts[n] = (pts[n] || 0) + d[metric]
     })
-    const values =
-      second && relative ? pts.map((n) => (s.total[metric] ? (n / s.total[metric]) * 100 : 0)) : pts
+    const values = normalized
+      ? pts.map((n) => per10k(n, s.d.city))
+      : second && relative
+        ? pts.map((n) => (s.total[metric] ? (n / s.total[metric]) * 100 : 0))
+        : pts
     const date = (idx: number) => {
       const start = s.f.start - (s.prior ? s.days.length : 0)
       const fmt = (i: number) => dateLabel(iso(s.d.start, start + i))
@@ -213,7 +224,7 @@ export function Trends({
     return {
       values,
       name: second
-        ? cities[s.d.city].name
+        ? s.d.area || cities[s.d.city].name
         : i
           ? inspect
             ? 'Comparison'
@@ -226,14 +237,14 @@ export function Trends({
   const max = axis(Math.max(...series.flatMap((s) => s.values)))
   const n = series[0].values.length,
     at = Math.min(focus, n - 1),
-    x = (Math.max(0, at) * 100) / (n - 1)
-  const chartlabel = second && relative ? '%' : ''
+    x = n === 1 ? 50 : (Math.max(0, at) * 100) / (n - 1)
+  const chartlabel = normalized ? ' per 10k' : second && relative ? '%' : ''
   return (
     <section className="panel trends">
       <div className="panel-head">
-        <h2>Request volume</h2>
+        <h2>{normalized ? 'Requests per 10k' : 'Request volume'}</h2>
         <div className="actions">
-          {second ? (
+          {normalized ? null : second ? (
             <label className="small select">
               {relative ? 'Share' : 'Count'}
               <ChevronDown size={14} />
@@ -313,7 +324,7 @@ export function Trends({
               ' ' +
               s.date(Math.max(at, 0)) +
               ' ' +
-              s.values[Math.max(at, 0)].toFixed(chartlabel ? 1 : 0) +
+              s.values[Math.max(at, 0)].toFixed(normalized ? 2 : chartlabel ? 1 : 0) +
               chartlabel,
           )
           .join(', ')}
@@ -338,9 +349,12 @@ export function Trends({
         onPointerLeave={() => highlight(-1)}
         onBlur={() => highlight(-1)}
       >
+        {split === 7 && r.current.days.length % 7 !== 0 && (
+          <div aria-hidden className="partial-band" style={{ width: Math.max(3, 50 / (n - 1)) + '%' }} />
+        )}
         {[4, 3, 2, 1, 0].map((i) => (
           <div key={i} className="grid-line" style={{ bottom: i * 25 + '%' }}>
-            <span>{num((i * max) / 4) + chartlabel}</span>
+            <span>{num((i * max) / 4) + (normalized ? '' : chartlabel)}</span>
           </div>
         ))}
         <svg width="100%" height="100%" viewBox="0 0 600 235" preserveAspectRatio="none" aria-hidden>
@@ -350,7 +364,17 @@ export function Trends({
               <stop offset="100%" stopColor={purple} stopOpacity=".01" />
             </linearGradient>
           </defs>
-          {[1, 0].map((i) => {
+          {(solo ? [0] : [1, 0]).map((i) => {
+            if (n === 1)
+              return (
+                <circle
+                  key={i}
+                  cx="300"
+                  cy={235 * (1 - series[i].values[0] / max)}
+                  r={6}
+                  fill={series[i].color}
+                />
+              )
             const d = line(series[i].values, 0, max, 600, 235)
             return (
               <g key={i}>
@@ -369,9 +393,13 @@ export function Trends({
           })}
         </svg>
         {Array.from({ length: Math.min(5, n) }, (_, i) =>
-          Math.round((i * (n - 1)) / (Math.min(5, n) - 1)),
+          n === 1 ? 0 : Math.round((i * (n - 1)) / (Math.min(5, n) - 1)),
         ).map((idx) => (
-          <span key={idx} className="x-label" style={{ left: (idx * 100) / (n - 1) + '%' }}>
+          <span
+            key={idx}
+            className="x-label"
+            style={{ left: (n === 1 ? 50 : (idx * 100) / (n - 1)) + '%' }}
+          >
             {series[0].date(idx).split(' – ')[0]}
           </span>
         ))}
@@ -388,18 +416,26 @@ export function Trends({
                   <i style={{ background: s.color }} />
                   {second ? s.name + ' · ' : ''}
                   {s.date(at)}
-                  <b>{chartlabel ? s.values[at].toFixed(1) + '%' : num(s.values[at])}</b>
+                  <b>
+                    {normalized
+                      ? s.values[at].toFixed(2)
+                      : chartlabel
+                        ? s.values[at].toFixed(1) + '%'
+                        : num(s.values[at])}
+                  </b>
                 </div>
               ))}
             </div>
           </>
         )}
       </div>
-      {second && relative && (
-        <small className="chart-foot">Share of each city’s requests in the selected period</small>
+      {second && relative && !normalized && (
+        <small className="chart-foot">
+          Share of each {areas ? 'area' : 'city'}’s requests in the selected period
+        </small>
       )}
       {split === 7 && r.current.days.length % 7 !== 0 && (
-        <small className="chart-foot">Last interval covers {r.current.days.length % 7} days</small>
+        <small className="chart-foot">Shaded interval · {r.current.days.length % 7} of 7 days</small>
       )}
     </section>
   )
@@ -538,18 +574,22 @@ export function Comparison({
   a,
   b,
   select,
+  normalized = false,
 }: {
   a: Summary
   b: Summary
+  normalized?: boolean
   select: (group: string) => void
 }) {
   const names = [...new Set([...a.byGroup.keys(), ...b.byGroup.keys()])]
   const n = (s: Summary, g: string) => s.byGroup.get(g)?.total || 0
-  const frac = (s: Summary, g: string) => (n(s, g) / (s.total.total || 1)) * 100
+  const frac = (s: Summary, g: string) =>
+    normalized ? per10k(n(s, g), s.d.city) : (n(s, g) / (s.total.total || 1)) * 100
+  const peak = normalized ? Math.max(0.00001, ...names.flatMap((g) => [frac(a, g), frac(b, g)])) : 100
   return (
     <section className="panel comparison">
       <div className="panel-head">
-        <h2>Share by service group</h2>
+        <h2>{normalized ? 'Service groups per 10k' : 'Share by service group'}</h2>
       </div>
       <div className="group-line headings">
         <span>Group</span>
@@ -564,10 +604,13 @@ export function Comparison({
             {[a, b].map((s, i) => (
               <div key={i}>
                 <div>
-                  {num(n(s, g))} <b>{pct(n(s, g), s.total.total)}</b>
+                  {num(n(s, g))}{' '}
+                  <b>{normalized ? rateLabel(n(s, g), s.d.city) : pct(n(s, g), s.total.total)}</b>
                 </div>
                 <i>
-                  <em style={{ width: frac(s, g) + '%', background: i ? teal : purple }} />
+                  <em
+                    style={{ width: (100 * frac(s, g)) / peak + '%', background: i ? teal : purple }}
+                  />
                 </i>
               </div>
             ))}

@@ -1,21 +1,37 @@
 # CityScope
 
-Explore public 311 service requests in Washington, DC, El Paso, Austin and San Francisco. See where reports concentrate, which services are changing and how two cities compare over the same dates.
+Explore public 311 service requests in El Paso, Houston, Austin, Washington, DC and San Francisco. See where reports concentrate, which services are changing and how two cities compare over the same dates.
 
-[Open CityScope](https://ivangris.github.io/ai-evaluation-lab/) · [El Paso map](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso#map) · [Compare El Paso with Austin](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&against=austin#compare) · [Download source](https://github.com/ivangris/ai-evaluation-lab/archive/refs/heads/main.zip)
+[Open CityScope](https://ivangris.github.io/ai-evaluation-lab/) · [El Paso districts](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&district=8#districts) · [Compare Houston with Austin](https://ivangris.github.io/ai-evaluation-lab/?city=houston&against=austin&unit=per10k#compare) · [Download source](https://github.com/ivangris/ai-evaluation-lab/archive/refs/heads/main.zip)
 
-![El Paso overview with city highlights, request density and volume across two periods](docs/cityscope.png)
+![El Paso council district map and changes in District 8 compared with the other seven districts](docs/districts.png)
+
+## Council districts
+
+[Open the El Paso map](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso#districts) and select a polygon, a numbered marker or a district button. The initial selection is the district with the most matching reports. Map shading represents volume. **Local requests** shows the selected district’s approximate 500 m cells. A comparison export identifies the district and the other seven districts separately.
+
+- A service can rise in a district while falling elsewhere. CityScope looks for opposite directions among services with at least five previous reports on each side and a change of at least three in the district. It highlights the largest local change by count. [District 8 potholes](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&district=8&service=Pothole&on=2026-11-27&until=2026-12-26#districts) is one example.
+- **Higher local share** ranks services by the difference in percentage points between the local service share and the other districts’ share. Each denominator includes all services for the selected status in that area. The trend chart’s Share option instead divides each interval by that area's total for the period.
+- If the history is too short for a full previous period, district totals still cover the complete selection. Changes compare the last two equal windows of up to 30 days within that selection, with dates shown. Windows shorter than seven days are skipped in this fallback.
+
+The [official El Paso district map](https://gis.elpasotexas.gov/accela/rest/services/311/RepresentativeDistricts/MapServer/0) is pinned to its December 27, 2026 snapshot for consistent historical geography. The [spatial join](scripts/districts.py) uses each original point before gridding, preserving separate counts where a grid cell straddles two districts. Missing, outside and ambiguous locations remain in citywide totals and are excluded from both district comparisons. To adopt a new boundary vintage, review the change from `python scripts/districts.py --refresh`, then rebuild all request data.
+
+## Comparing cities
+
+Choose **Count** or **Per 10,000 residents**. Each rate equals matching requests × 10,000 ÷ the [July 1, 2025 Census place estimate](https://www.census.gov/data/datasets/time-series/demo/popest/2020s-total-cities-and-towns.html) for that city. All five use the same [vintage and city-limit geography](city/population.ts). The rate covers the selected dates without annualization. Closure percentages and raw map counts retain their original units. The CSV includes the population and rate alongside counts. Population adjusts for size only. Reporting access, duplicates, visitors and service availability can change the results.
+
+The comparison flags opposite rankings by volume and per-resident rate. [Houston and Austin in 2026](https://ivangris.github.io/ai-evaluation-lab/?city=houston&against=austin&unit=per10k&on=2026-01-01&until=2026-12-26#compare) illustrate why both are useful.
 
 ## Working with a report
 
-- Select a city, then a reporting period of 2–90 days. Dates are local to the reporting city. The previous period covers the same number of days immediately before it.
+- Overview and Map explorer use 2–90 days with a matching earlier period. Insights, Districts and Compare cities offer 1–366 days and a 2026 shortcut through the latest complete common date, capped at December 31. Dates are local to the reporting city. The previous period covers the same number of days immediately before it.
 - Filter by service group, individual city service or status. Open a map cell or cluster for its service breakdown. Heat intensity scales with the visible area, so use the counts to compare locations.
-- Compare any two cities. The share chart divides each interval by that city's total for the period. Service group shares show the composition of requests. Neither measure adjusts for population.
+- Compare any two cities. The share chart divides each interval by that city's total for the period. Service group shares show the composition of requests. Use the population toggle to compare rates.
 - Copy the URL to share the selected cities, filters and rolling reporting window. Export CSV saves the currently selected report by city, date and service, with status counts and map coverage.
 
 ## Explore a finding
 
-CityScope opens in El Paso. In each city, select a highlight to open **Insights** with the service and dates already set. Switch between the two map periods, zoom to the busiest grid cell, or pick a day in the volume chart. Use **Custom dates** for 1–90 days in the available history. The comparison can use the immediately preceding period, an earlier period beginning on the same weekday, a year earlier where available, or a custom earlier start. Both windows have the same length and cannot overlap.
+CityScope opens in El Paso. In each city, select a highlight to open **Insights** with the service and dates already set. Switch between the two map periods, zoom to the busiest grid cell, or pick a day in the volume chart. Use **Custom dates** for 1–366 days in the available history. The comparison can use the immediately preceding period, an earlier period beginning on the same weekday, a year earlier where available, or a custom earlier start. Both windows have the same length and cannot overlap.
 
 - [Traffic signals](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&service=Traffic+Signal#insights) tracks the latest 30 days. Rises and drops rank by the change in count among services with at least five reports in each period and an absolute change of three or more.
 - [July 4 noise complaints](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&service=Noise+Complaint&on=2026-07-04&vs=2025-07-04#insights) compares two specific dates. An annual highlight requires the two highest daily counts for a service to fall on the same calendar date in different years, with at least eight reports on each day.
@@ -28,9 +44,9 @@ The [local timeline](city/public/context/events.json) contains selected events w
 
 ## Data and limits
 
-All cities share 180 days ending on the latest common reporting day before today. El Paso Insights extends back to April 1, 2025. A scheduled [GitHub Actions workflow](.github/workflows/pages.yml) requests a new snapshot daily at 16:27 UTC. It verifies all four feeds, runs unit and browser tests, then deploys to Pages. A failed refresh leaves the previous deployment in place. The checked-in data is a reproducible starting snapshot. The deployed files advance independently.
+All cities share a recent 180-day window ending on the latest common reporting day before today. Contiguous historical files extend coverage to January 1, 2026 across all five cities and April 1, 2025 in El Paso. A scheduled [GitHub Actions workflow](.github/workflows/pages.yml) requests a new snapshot daily at 16:27 UTC. It verifies all five feeds, runs unit and browser tests, then deploys to Pages. A failed refresh leaves the previous deployment in place. The checked-in data is a reproducible starting snapshot. The deployed files advance independently.
 
-While the dashboard is visible, the separate citywide badge checks a public count endpoint at launch and every five minutes. DC and El Paso count reports created today. Austin and San Francisco show the latest day available in a six-day window. The badge excludes dashboard filters. The daily reports work even if a browser cannot reach a city service.
+Houston shows a dated daily count from its published export. For the other cities, the separate citywide badge checks a public count endpoint at launch and every five minutes while the dashboard is visible. DC and El Paso count reports created today. Austin and San Francisco show the latest day available in a six-day window. The badge excludes dashboard filters. The daily reports work even if a browser cannot reach a city service.
 
 Requests are published records and may include repeat reports, transfers or duplicates. All case statuses describe the selected creation dates as of the last refresh. A newly created case has less time to close. A closed record does not establish whether a problem was fixed. The number still open from a particular period excludes older open requests. A city’s publication practices and taxonomy affect these metrics.
 
@@ -38,6 +54,7 @@ Requests are published records and may include repeat reports, transfers or dupl
 | --- | --- | --- |
 | Washington, DC | [Office of Unified Communications](https://catalog.data.gov/dataset/311-city-service-requests-in-2026) · [annual layers](https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/ServiceRequests/FeatureServer) | Retains reported rows including sample and test service types. Closed includes transfers marked closed. |
 | El Paso | [City of El Paso GIS, EP311](https://gis.elpasotexas.gov/accela/rest/services/311/Requests/FeatureServer/0) | Uses 11 [recognized municipal categories](scripts/cities/elpaso.py) to exclude malformed entries. Completed maps to closed. Cancelled and duplicate map to other. No completion time is provided. |
+| Houston | [Houston 311 daily export](https://my311.houstontx.gov/servicerequestdata.html) | Local creation date and Incident Case Type. Counts each case ID once. Resolved is closed, Active is open and Cancelled or conflicting states are other. Cases with inconsistent locations are excluded from maps. |
 | Austin | [Austin 311 Public Data](https://data.austintexas.gov/Utilities-and-City-Services/Austin-311-Public-Data/xwdj-i9he) | Incomplete closures count as closed. Duplicates follow the recorded disposition. |
 | San Francisco | [DataSF 311 Cases](https://data.sf.gov/City-Infrastructure/311-Cases/vw6y-z8j6) | Uses requested date and published status description. |
 

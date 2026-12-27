@@ -77,6 +77,7 @@ export function joinHistory(d: Dataset, h: Dataset): Dataset {
     mapped: h.mapped + d.mapped,
     types,
     days: days.concat(d.days),
+    ...(h.districts && d.districts ? { districts: h.districts.concat(d.districts) } : {}),
   }
 }
 export function view(d: Dataset, f: Selection, dates: Focus) {
@@ -118,7 +119,7 @@ export function analysis(d: Dataset, s: Summary) {
     x.start >= d.start &&
     x.end <= limit &&
     x.end >= x.start &&
-    offset(x.start, x.end) < 90 &&
+    offset(x.start, x.end) < 366 &&
     Number.isFinite(Date.parse(x.start)) &&
     Number.isFinite(Date.parse(x.end)) &&
     iso(x.start, 0) === x.start &&
@@ -128,7 +129,7 @@ export function analysis(d: Dataset, s: Summary) {
   const actual = view(d, f, dates)
   const options = ['previous', 'weekdays', 'year']
     .map((id) => ({ id, date: compareStart(dates, id) }))
-    .filter((v) => v.date >= d.start)
+    .filter((v) => v.date >= d.start && iso(v.date, n) <= dates.start)
   const vs = f.vs || 'previous'
   const wanted = compareStart(dates, vs)
   const start = wanted >= d.start && iso(wanted, n) <= dates.start ? wanted : options[0]?.date

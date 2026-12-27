@@ -99,12 +99,12 @@ def main():
     data = json.loads(OUT.read_bytes())
     manifest = json.loads(MANIFEST.read_bytes())
     check(all(data[k] == manifest[k] for k in ("start", "end")), "Weather and city periods differ")
-    check(set(data["cities"]) == set(STATIONS), "Expected the four configured weather stations")
+    check(set(data["cities"]) == set(STATIONS), "Expected the five configured weather stations")
     verify_normals(data["cities"]["elpaso"], args.live)
     for city, (code, name) in STATIONS.items():
         contents = data["cities"][city]
         check(contents["name"] == name and contents["station"] == code, f"{city} wrong station")
-        start = "2025-03-01" if city == "elpaso" else manifest["start"]
+        start = "2025-03-01" if city == "elpaso" else min("2026-01-01",manifest["start"])
         window = dates(start, manifest["end"])
         check(contents["url"] == station_url(code, window[0], window[-1])
               and contents["source"] == SOURCE, f"{city} unexpected source")

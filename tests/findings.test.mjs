@@ -174,7 +174,7 @@ test('focused analysis handles history boundaries, overlapping custom dates and 
   for (const vs of ['2024-12-26', '2023-12-31', '2025-01-03']) {
     assert.deepEqual(dateWindow(inspect(focus, vs).reference), span('2024-12-18', 14))
   }
-  for (const invalid of [span(start, 91), span('2023-12-31', 2), span('2030-01-01', 7)]) {
+  for (const invalid of [span(start, 367), span('2023-12-31', 2), span('2030-01-01', 7)]) {
     const expired = inspect(invalid, 'previous')
     assert.equal(expired.expired, true)
     assert.deepEqual(expired.dates, span(iso(start, 370), 30))

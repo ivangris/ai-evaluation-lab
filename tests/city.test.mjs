@@ -117,12 +117,24 @@ test('CSV exports filtered city and day totals by service with mapped counts and
     { ...selected, status: 'other', service: 'Noise' },
   )
   const rows = parse(csv([current, other]))
-  assert.deepEqual(rows, [
-    ['City', 'Date', 'Service group', 'Service type', 'Requests', 'Closed', 'Open', 'Other', 'Mapped'],
-    ['Washington, DC', '2024-12-31', 'Streets & sidewalks', 'Pothole', '5', '3', '1', '1', '4'],
-    ['Washington, DC', '2025-01-01', 'Streets & sidewalks', 'Pothole', '1', '1', '0', '0', '1'],
-    ['El Paso', '2025-01-01', 'Noise', 'Noise', '3', '0', '0', '3', '2'],
-  ])
+  assert.deepEqual(
+    rows.map((r) => r.slice(9)),
+    [
+      ['Population 2025', 'Requests per 10000 residents'],
+      ['693645', (50000 / 693645).toFixed(6)],
+      ['693645', (10000 / 693645).toFixed(6)],
+      ['683012', (30000 / 683012).toFixed(6)],
+    ],
+  )
+  assert.deepEqual(
+    rows.map((r) => r.slice(0, 9)),
+    [
+      ['City', 'Date', 'Service group', 'Service type', 'Requests', 'Closed', 'Open', 'Other', 'Mapped'],
+      ['Washington, DC', '2024-12-31', 'Streets & sidewalks', 'Pothole', '5', '3', '1', '1', '4'],
+      ['Washington, DC', '2025-01-01', 'Streets & sidewalks', 'Pothole', '1', '1', '0', '0', '1'],
+      ['El Paso', '2025-01-01', 'Noise', 'Noise', '3', '0', '0', '3', '2'],
+    ],
+  )
   assert.equal(parse(csv([summarize(dataset, { ...selected, group: 'Missing' })])).length, 1)
 })
 

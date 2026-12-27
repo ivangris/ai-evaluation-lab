@@ -1,0 +1,371 @@
+.reversal {
+  color: #433495;
+  background: #eeeaff;
+  border-radius: 12px;
+  line-height: 1.55;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 13px 18px;
+  font-size: 13px;
+}
+.reversal strong {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+}
+.reversal svg {
+  flex: none;
+}
+.reversal:hover {
+  background: #e6dfff;
+}
+.partial-band {
+  position: absolute;
+  background: #f5a04018;
+  border-left: 1px dashed #e3984a;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+@media (max-width: 530px) {
+  .reversal > svg {
+    display: none;
+  }
+  .reversal {
+    font-size: 12px;
+    padding: 11px;
+  }
+}
+nav .small-tab {
+  display: none;
+}
+.scope-actions,
+.area-tabs,
+.area-key,
+.district-source,
+.area-heading span,
+.local-fact span,
+.local-peak,
+.scope-actions a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.scope-actions,
+.area-tabs {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.scope-actions {
+  margin: -5px 0 20px;
+}
+.scope-actions a,
+.district-source,
+.local-peak,
+.local-fact span,
+.area-heading span {
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.scope-actions .seg button {
+  padding: 8px 16px;
+  font-weight: 600;
+}
+.pop-count,
+.city-totals small,
+.area-caption,
+.area-key {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.city-totals small {
+  display: block;
+  margin-top: 4px;
+}
+.pop-count {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.area-pair {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+}
+.district-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.district-main .map-card {
+  flex: 1;
+  min-height: 405px;
+}
+.district-main .map-frame {
+  min-height: 335px;
+}
+.district-number.leaflet-marker-icon {
+  background: white;
+  color: #4b2ac2;
+  border-radius: 50%;
+  font: 750 14px/27px var(--display);
+  text-align: center;
+  box-shadow: 0 1px 6px #1a144156;
+  border: 1px solid #ebe8ff;
+}
+.district-number.leaflet-marker-icon:is(.active, :hover) {
+  color: white;
+  border: 2px solid white;
+  background: #4521bd;
+  line-height: 25px;
+  box-shadow:
+    0 0 0 4px #4521bd3d,
+    0 1px 8px #1a144188;
+}
+.area-key i {
+  width: 68px;
+  background: linear-gradient(90deg, #e6dffa, #7355df);
+  height: 7px;
+  border-radius: 8px;
+}
+.district-strip {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.district-strip button {
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 10px;
+  padding: 10px 2px;
+}
+.district-strip b {
+  display: block;
+  font: 700 14px var(--display);
+  color: #162643;
+  margin-top: 2px;
+}
+.district-strip button:hover {
+  border-color: var(--accent);
+}
+.district-strip button[aria-pressed='true'],
+.district-strip button[aria-pressed='true'] b {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.district-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(18px, 2vw, 31px);
+  gap: 17px;
+}
+.area-heading h2 {
+  font: 780 29px var(--display);
+  letter-spacing: -0.045em;
+  margin: 5px 0 0;
+}
+.area-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.area-metrics > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+}
+.area-metrics strong,
+.area-metrics small,
+.area-metrics b,
+.area-line small {
+  display: block;
+}
+.area-metrics strong {
+  font: 760 clamp(24px, 2vw, 32px) var(--display);
+  letter-spacing: -0.04em;
+  margin: 3px 0;
+  color: var(--accent);
+}
+.area-metrics > div + div strong {
+  color: #028570;
+}
+.area-metrics span,
+.area-metrics small,
+.area-line small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.area-metrics b {
+  margin-top: 11px;
+  font-size: 14px;
+}
+.area-metrics b span {
+  font-weight: 470;
+  display: inline-block;
+  margin-left: 4px;
+}
+.area-caption {
+  margin: 0;
+}
+.local-fact {
+  background: #f4f2ff;
+  text-align: left;
+  padding: 17px 19px;
+  border-radius: 14px;
+  display: block;
+}
+.local-fact:hover {
+  background: #ede9ff;
+}
+.local-fact strong {
+  display: block;
+  font: 700 18px var(--display);
+  letter-spacing: -0.025em;
+  margin: 9px 0 4px;
+}
+.local-fact p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #414b65;
+  margin: 0;
+}
+.local-peak {
+  width: 100%;
+  text-align: left;
+}
+.local-peak b,
+.local-fact svg:last-child {
+  margin-left: auto;
+}
+.area-list {
+  padding: 0 var(--pad) var(--pad);
+}
+.area-line {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+  width: 100%;
+  text-align: right;
+  padding: 10px 0;
+}
+.area-line:first-child {
+  font-size: 12px;
+  color: var(--muted);
+}
+.area-line span:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.area-line small {
+  margin-top: 3px;
+}
+button.area-line:hover,
+.area-line[aria-pressed='true'] {
+  color: var(--accent);
+  background: #f7f6ff;
+}
+.area-list .link,
+.area-list .area-caption {
+  margin-top: 14px;
+}
+.area-pair .trends {
+  min-height: 390px;
+  max-height: 510px;
+}
+.area-services .panel-head {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+@media (max-width: 1100px) {
+  nav.has-districts {
+    gap: 16px;
+  }
+  nav.has-districts a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 970px) {
+  .area-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  nav.has-districts a svg {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  nav.has-districts a {
+    font-size: 12px;
+  }
+  nav.has-districts .small-tab {
+    display: inline;
+  }
+  nav.has-districts .full-tab {
+    display: none;
+  }
+  .district-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .district-strip button {
+    padding: 6px 0;
+  }
+  .scope-actions .seg button {
+    font-size: 11px;
+    padding: 8px 10px;
+  }
+  .scope-actions {
+    margin-bottom: 14px;
+  }
+  .city-totals small,
+  .area-metrics small,
+  .area-metrics b span {
+    font-size: 11px;
+  }
+  .area-key i {
+    width: 38px;
+  }
+  .area-caption {
+    font-size: 11px;
+  }
+  .district-card {
+    gap: 13px;
+  }
+  .area-metrics > div + div {
+    padding-left: 10px;
+  }
+  .district-source {
+    font-size: 11px;
+  }
+  .area-tabs .seg button {
+    padding: 7px;
+  }
+}
+@media (max-width: 365px) {
+  nav.has-districts a {
+    font-size: 10.5px;
+  }
+  .area-metrics b span {
+    display: block;
+    margin: 4px 0 0;
+  }
+  .area-key {
+    font-size: 10px;
+  }
+  .area-key i {
+    width: 27px;
+  }
+  .city-totals small {
+    font-size: 10px;
+  }
+}

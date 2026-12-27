@@ -1,4 +1,16 @@
+import { population, populationYear, per10k } from './population.ts'
 export const cities = {
+  houston: {
+    name: 'Houston',
+    state: 'Texas',
+    lat: 29.795,
+    lon: -95.385,
+    height: 70,
+    tz: 'America/Chicago',
+    link: 'https://my311.houstontx.gov/servicerequestdata.html',
+    agency: 'Houston 311',
+    info: 'Citywide daily export. Repeated case IDs count once. Resolved is closed, active is open and cancelled or conflicting states are other.',
+  },
   dc: {
     name: 'Washington, DC',
     state: 'District of Columbia',
@@ -49,6 +61,8 @@ export const ids = Object.keys(cities) as City[]
 export type Counts = { total: number; closed: number; open: number; other: number }
 export type Cell = Counts & { lat: number; lon: number; types: Map<number, number> }
 export type Dataset = {
+  districts?: number[][]
+  area?: string
   city: City
   start: string
   types: [string, string][]
@@ -66,6 +80,8 @@ export type Selection = {
   status: keyof Counts
   focus?: { start: string; end: string }
   vs?: string
+  district?: number
+  normalized?: boolean
 }
 export const initial: Selection = { start: 150, end: 179, group: '', service: '', status: 'total' }
 export const num = (v: number) => v.toLocaleString('en-US')
@@ -171,6 +187,8 @@ const quote = (value: string | number) =>
     ? '"' + (/^[\s]*[+@=\-]/.test(value) ? "'" : '') + value.replaceAll('"', '""') + '"'
     : value
 export function csv(reports: Summary[]) {
+  const areas = reports.some((r) => r.d.area)
+  const compare = reports.length === 2 && !areas
   const lines = [
     [
       'City',
@@ -182,6 +200,8 @@ export function csv(reports: Summary[]) {
       'Open',
       'Other',
       'Mapped',
+      ...(areas ? ['Area'] : []),
+      ...(compare ? ['Population ' + populationYear, 'Requests per 10000 residents'] : []),
     ].join(','),
   ]
   for (const { d, f } of reports)
@@ -201,6 +221,8 @@ export function csv(reports: Summary[]) {
             n.open,
             n.other,
             mapped.get(id) || 0,
+            ...(areas ? [d.area || 'Citywide'] : []),
+            ...(compare ? [population[d.city], per10k(n.total, d.city).toFixed(6)] : []),
           ]
             .map(quote)
             .join(','),
@@ -213,7 +235,9 @@ export function download(reports: Summary[]) {
   const a = document.createElement('a')
   a.download =
     '311-' +
-    reports.map((r) => r.d.city).join('-') +
+    (d.area
+      ? 'elpaso-' + d.area.toLowerCase().replaceAll(' ', '-')
+      : reports.map((r) => r.d.city).join('-')) +
     '-' +
     iso(d.start, f.start) +
     '-' +
@@ -224,6 +248,7 @@ export function download(reports: Summary[]) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
 }
 export async function live(city: City, signal: AbortSignal) {
+  if (city === 'houston') throw Error('Daily export only')
   const now = new Date().toLocaleDateString('sv-SE', { timeZone: cities[city].tz })
   const yesterday = iso(now, -1)
   const endpoints = {

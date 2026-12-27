@@ -25,6 +25,7 @@ STATIONS = {
     "dc": ("USW00013743", "Washington Reagan National Airport"),
     "austin": ("USW00013958", "Austin Camp Mabry"),
     "sf": ("USW00023272", "San Francisco Downtown"),
+    "houston": ("USW00012918", "Houston William P. Hobby Airport"),
 }
 SOURCE = "Regional Climate Centers · ACIS"
 API = "https://data.rcc-acis.org/StnData"
@@ -95,7 +96,7 @@ def fetch(url):
 
 def update(city, manifest, previous, get=fetch):
     station, name = STATIONS[city]
-    start = "2025-03-01" if city == "elpaso" else manifest["start"]
+    start = "2025-03-01" if city == "elpaso" else min("2026-01-01",manifest["start"])
     days = dates(start, manifest["end"])
     url = station_url(station, start, manifest["end"])
     try:

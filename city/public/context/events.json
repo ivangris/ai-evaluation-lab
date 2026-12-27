@@ -144,6 +144,20 @@
     ]
   },
   {
+    "city": "houston",
+    "start": "2026-07-23",
+    "end": "2026-07-23",
+    "title": "Tropical Depression Bertha near Houston",
+    "detail": "At 7 pm, the National Hurricane Center placed Bertha about 10 miles north-northeast of Houston and flagged a risk of urban flash flooding.",
+    "url": "https://www.nhc.noaa.gov/archive/2026/al02/al022026.public_a.018.shtml",
+    "source": "National Hurricane Center",
+    "kind": "weather",
+    "services": [
+      "Flooding",
+      "Drainage"
+    ]
+  },
+  {
     "city": "elpaso",
     "start": "2026-08-27",
     "end": "2026-08-27",
@@ -228,6 +242,20 @@
     "services": []
   },
   {
+    "city": "houston",
+    "start": "2026-11-26",
+    "end": "2026-11-28",
+    "title": "Thanksgiving collection changes",
+    "detail": "Houston shifted Thursday garbage and recycling pickups to Friday and Friday pickups to Saturday. Drop-off centers closed Thursday and Friday.",
+    "url": "https://www.houstontx.gov/solidwaste/press-11022026",
+    "source": "Houston Public Works",
+    "kind": "closure",
+    "services": [
+      "Missed Garbage Pickup",
+      "Missed Recycling Pickup"
+    ]
+  },
+  {
     "city": "elpaso",
     "start": "2026-11-30",
     "end": "2026-12-01",
@@ -272,6 +300,17 @@
     "detail": "Austin closed administrative offices on both days and moved Friday trash, recycling and compost pickup to Saturday.",
     "url": "https://www.austintexas.gov/communications/news/city-austin-closures-christmas-2026-and-new-years-2027",
     "source": "City of Austin",
+    "kind": "closure",
+    "services": []
+  },
+  {
+    "city": "houston",
+    "start": "2026-12-24",
+    "end": "2026-12-26",
+    "title": "Christmas closures and Saturday pickups",
+    "detail": "Houston closed permitting and utility billing offices on December 24 and 25. Thursday pickups stayed on schedule and Friday waste and recycling routes moved to Saturday.",
+    "url": "https://houstontx.gov/solidwaste/2026/press-12152026",
+    "source": "Houston Public Works",
     "kind": "closure",
     "services": []
   },

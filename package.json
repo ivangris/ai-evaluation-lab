@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "license": "MIT",
-  "description": "CityScope maps public 311 service requests and compares four cities. Includes the archived AI Evaluation Lab.",
+  "description": "CityScope maps El Paso council districts and compares public 311 requests across five cities.",
   "type": "module",
   "scripts": {
     "dev": "vite --config vite.city.config.ts --host 127.0.0.1",
@@ -19,7 +19,7 @@
     "preview": "vite preview --config vite.city.config.ts --host 127.0.0.1",
     "build:lab": "vite build --config vite.local.config.ts",
     "lab": "npm run build:lab && node scripts/local-lab.mjs",
-    "verify": "npm test && python scripts/check_city_data.py && python scripts/history.py --check && python scripts/check_weather.py && python scripts/check_events.py && npm run build && npm run build:archive && npm run build:lab"
+    "verify": "npm test && python scripts/districts.py --check && python scripts/check_city_data.py && python scripts/history.py --check && python scripts/check_weather.py && python scripts/check_events.py && npm run build && npm run build:archive && npm run build:lab"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.6",

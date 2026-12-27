@@ -1,4 +1,4 @@
-"""Build a common reporting window from four published 311 feeds."""
+"""Build a common reporting window from five published 311 feeds."""
 import argparse
 import gzip
 import json
@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from cities import elpaso, dc, other
+from cities import elpaso, dc, other, houston
 
 # A broad geographical quality gate, not a legal city boundary.
 CITIES = {
@@ -17,6 +17,7 @@ CITIES = {
     "elpaso": (elpaso, (31.55, 32.08, -106.68, -106.10)),
     "austin": (other, (30.05, 30.60, -98.04, -97.41)),
     "sf": (other, (37.70, 37.85, -122.53, -122.33)),
+    "houston": (houston, (29.45, 30.20, -95.85, -95.00)),
 }
 PERIOD = 180
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,6 +69,13 @@ def family(service):
     # Specific task beats location or department. Whole words keep park, parking,
     # sign and signal distinct. Preserve the unmodified city label for drilldown.
     text = " ".join(service.casefold().split())
+    if text in {"container replacement", "new resident container", "container repair",
+                "add a can", "add a can cancellation"}:
+        return "Waste & cleaning"
+    if text == "fire hydrant":
+        return "Water & drainage"
+    if text == "weeds/trash/stagnant water on property":
+        return "Property & permits"
     if text in {"rat replacement containers", "pet waste complaint", "trash or pet waste",
                 "dog/animal feces", "wpd - lady bird lake debris issues"}:
         return "Waste & cleaning"
@@ -81,6 +89,8 @@ def family(service):
                 "Other services")
 
 def aggregate(city, rows, start, period=PERIOD):
+    if city == "elpaso":
+        from districts import district_for
     south, north, west, east = CITIES[city][1]
     dy = 0.5 / 111.32
     dx = dy / math.cos(math.radians((south+north)/2))
@@ -98,15 +108,20 @@ def aggregate(city, rows, start, period=PERIOD):
         if lat is not None and lon is not None and south <= lat < north and west <= lon < east:
             x, y = int((lon-west)/dx), int((lat-south)/dy)
             mapped += 1
-        days[offset][idx, x, y][("closed", "open", "other").index(state)] += 1
+        district = district_for(lat, lon) if city == "elpaso" and x >= 0 else 0
+        days[offset][idx, x, y, district][("closed", "open", "other").index(state)] += 1
         count += 1
     if not all(days) or mapped < count * .7:
         raise ValueError(f"{city} incomplete dates or unusually low map coverage")
     # Publish only service/day/grid counts. Coordinates describe the center of a cell.
-    return dict(city=city, start=str(start), count=count, mapped=mapped,
+    output = dict(city=city, start=str(start), count=count, mapped=mapped,
                 grid=[south+dy/2, west+dx/2, dy, dx],
                 types=[[s, family(s)] for s in services],
-                days=[[v for key in sorted(day) for v in (*key, *day[key])] for day in days])
+                days=[[v for key in sorted(day) for v in (*key[:3], *day[key])] for day in days])
+    if city == "elpaso":
+        # A cell can straddle districts. Keep its separate counts, never publish request points.
+        output["districts"] = [[key[3] for key in sorted(day)] for day in days]
+    return output
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -117,7 +132,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     now = datetime.now(timezone.utc)
     yesterday = now.astimezone(ZoneInfo("America/Los_Angeles")).date()-DAY
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=5) as pool:
         if args.cache_end:
             end = args.cache_end
         else:

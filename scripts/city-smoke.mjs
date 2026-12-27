@@ -426,10 +426,89 @@ async function insights(page) {
   await highlights.waitFor()
 }
 
+async function coverage(page) {
+  await page.goto(site + '?city=elpaso&district=8#districts')
+  const boundaries = page.locator('.area-boundary')
+  await boundaries.first().waitFor()
+  assert.equal(await boundaries.count(), 8)
+  const marker = page.locator('.district-number').filter({ hasText: /^7$/ })
+  await marker.click()
+  await page.getByRole('heading', { name: 'District 7', exact: true }).waitFor()
+  await button(page, 'Select District 8').click()
+  const source = JSON.parse(gunzipSync(readFileSync(root + 'data/elpaso.bin')))
+  const nums = Array(9).fill(0)
+  for (let i = 150; i < 180; i++) {
+    const day = source.days[i]
+    for (let j = 0; j < day.length; j += 6)
+      nums[source.districts[i][j / 6]] += day[j + 3] + day[j + 4] + day[j + 5]
+  }
+  assert.equal(
+    await page.locator('.area-metrics strong').first().innerText(),
+    nums[8].toLocaleString('en-US'),
+  )
+  assert.equal(
+    await page.locator('.area-metrics strong').last().innerText(),
+    nums
+      .slice(1, 8)
+      .reduce((a, b) => a + b, 0)
+      .toLocaleString('en-US'),
+  )
+  await page.locator('button.area-line').first().click()
+  assert.ok(new URL(page.url()).searchParams.get('service'))
+  await button(page, 'Local requests').click()
+  await control(page, 'Map layer').waitFor()
+  await button(page, 'Clear all').click()
+  await button(page, 'Districts').click()
+  await button(page, /^2026( YTD)?$/).click()
+  assert.equal(new URL(page.url()).searchParams.get('on'), '2026-01-01')
+  const pending = page.waitForEvent('download')
+  await button(page, 'Export CSV').click()
+  const rows = parse(readFileSync(await (await pending).path()), { columns: true, bom: true })
+  assert.deepEqual(new Set(rows.map((r) => r.Area)), new Set(['District 8', 'Other 7 districts']))
+  await navigate(page, 'Compare cities')
+  await button(page, 'Comparison city, Washington, DC').click()
+  await button(page, /^Houston/).click()
+  await button(page, 'Per 10,000 residents').click()
+  await page.getByRole('heading', { name: 'Requests per 10k' }).waitFor()
+  assert.equal(new URL(page.url()).searchParams.get('unit'), 'per10k')
+  const last = manifest.end > '2026-12-31' ? '2026-12-31' : manifest.end
+  const total = (id) =>
+    ['context', 'data'].reduce((acc, dir) => {
+      const d = JSON.parse(gunzipSync(readFileSync(root + dir + '/' + id + '.bin')))
+      d.days.forEach((row, k) => {
+        const stamp = new Date(Date.parse(d.start) + k * 86400000).toISOString().slice(0, 10)
+        if (stamp < '2026-01-01' || stamp > last) return
+        for (let n = 0; n < row.length; n += 6) acc += row[n + 3] + row[n + 4] + row[n + 5]
+      })
+      return acc
+    }, 0)
+  const volumes = page.locator('.city-stat')
+  const ep = total('elpaso'),
+    hou = total('houston')
+  for (const [i, expected] of [(ep * 10000) / 683012, (hou * 10000) / 2397315].entries()) {
+    const v = await volumes.nth(i).locator('strong').first().innerText()
+    assert.equal(Number(v.replaceAll(',', '')), Number(expected.toFixed(2)))
+  }
+  await button(page, 'Count').click()
+  assert.equal(await volumes.last().locator('strong').first().innerText(), hou.toLocaleString('en-US'))
+  await button(page, 'Swap cities').click()
+  await navigate(page, 'Insights')
+  await page
+    .locator('.summary-data')
+    .getByText(hou.toLocaleString('en-US') + ' reports', { exact: true })
+    .waitFor()
+  await page
+    .locator('.evidence')
+    .getByRole('link', { name: /Hobby Airport/ })
+    .waitFor()
+  await page.goto(site)
+  await page.locator('footer').waitFor()
+}
+
 async function responsive(page) {
   for (const width of [320, 390, 810, 1024, 1366]) {
     await page.setViewportSize({ width, height: 850 })
-    for (const name of ['Overview', 'Insights', 'Map explorer', 'Compare cities']) {
+    for (const name of ['Overview', 'Insights', 'Districts', 'Map explorer', 'Compare cities']) {
       await navigate(page, name)
       await page.evaluate(async () => {
         await document.fonts.ready
@@ -460,11 +539,12 @@ try {
   await compare(page)
   await directLink(page)
   await insights(page)
+  await coverage(page)
   await responsive(page)
   assert.deepEqual(feeds, new Set(['dc', 'elpaso', 'austin', 'sf']))
   assert.deepEqual(failures, [])
   console.log(
-    'City dashboard passed. Verified four feeds, filters, maps, comparisons, export, highlights, history, context, deep links and four tabs at five viewport sizes.',
+    'City dashboard passed. Verified five cities, assigned districts, population rates, 2026, filters, maps, comparisons, export, highlights, history, context, deep links and five tabs at five viewport sizes.',
   )
 } finally {
   await browser.close()

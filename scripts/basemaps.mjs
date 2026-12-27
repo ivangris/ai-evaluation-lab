@@ -21,6 +21,7 @@ const areas = {
   elpaso: [-106.89, 31.5, -105.9, 32.18],
   sf: [-122.72, 37.57, -122.19, 37.95],
   austin: [-98.43, 29.88, -97.08, 30.7],
+  houston: [-96.04, 29.39, -94.75, 30.29],
 }
 function read(tile, x, y) {
   const layers = new VectorTile(new PbfReader(new Uint8Array(tile.data))).layers
@@ -70,6 +71,7 @@ function read(tile, x, y) {
 }
 mkdirSync('city/public/streets', { recursive: true })
 for (const [id, [w, s, e, n]] of Object.entries(areas)) {
+  if (process.argv[3] && process.argv[3] !== id) continue
   const [x0, y0] = project(w, n),
     [x1, y1] = project(e, s),
     queue = [],

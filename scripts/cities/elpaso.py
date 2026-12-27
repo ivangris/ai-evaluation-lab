@@ -90,7 +90,7 @@ def rows(city: str, start: date, end: date):
     where = (f"{_SERVICES} AND created_at >= TIMESTAMP '{start} 00:00:00' "
              f"AND created_at < TIMESTAMP '{stop} 00:00:00'")
     result = _query(where=where, outFields="created_at,request_category,request_type,status",
-                    returnGeometry="true", outSR=4326, geometryPrecision=4)
+                    returnGeometry="true", outSR=4326, geometryPrecision=7)
     if result.get("exceededTransferLimit"):
         if start == end:
             raise RuntimeError("EP311 truncated a single day")

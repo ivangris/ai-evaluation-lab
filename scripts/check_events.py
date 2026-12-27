@@ -10,7 +10,7 @@ events = json.loads((directory / "events.json").read_bytes())
 seen = set()
 for e in events:
     assert set(e)=={'city','start','end','title','detail','url','source','kind','services'}
-    assert e['city'] in {'elpaso','austin','sf','dc'}
+    assert e['city'] in {'elpaso','austin','sf','dc','houston'}
     assert e['kind'] in {'policy','closure','weather','news'}
     assert 0 <= (date.fromisoformat(e['end']) - date.fromisoformat(e['start'])).days < 90
     assert isinstance(e['services'],list)

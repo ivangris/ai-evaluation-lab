@@ -3,6 +3,7 @@ import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
 import { Expand, LocateFixed, Minus, Plus, X, ChevronDown, Layers3, MapPin } from 'lucide-react'
 import { binary, cities, num, type Summary, type City } from './data'
+import type { Boundaries } from './areas'
 
 type Tile = [number, number, string[], [string, string, number, number, number, number][]]
 type Point = { x: number; y: number; value: number; rows: number[] }
@@ -214,6 +215,8 @@ export function RequestMap({
   large = false,
   onExpand,
   hotspot = false,
+  allowDistricts = true,
+  areas,
   mode,
   setMode,
 }: {
@@ -221,6 +224,8 @@ export function RequestMap({
   large?: boolean
   onExpand?: () => void
   hotspot?: boolean
+  allowDistricts?: boolean
+  areas?: { boundaries: Boundaries; selected: number; counts: number[]; choose: (id: number) => void }
   mode: string
   setMode: (s: string) => void
 }) {
@@ -237,6 +242,13 @@ export function RequestMap({
     const m = instance.current,
       city = cities[summary.d.city]
     if (!m) return
+    if (areas) {
+      const bounds = L.latLngBounds([31.6224, -106.636], [32.0015, -106.199])
+      const zoom = m.getBoundsZoom(bounds, false, L.point(38, 34))
+      m.setMinZoom(zoom - 0.38)
+      m.setView(bounds.getCenter(), zoom, { animate: false })
+      return
+    }
     const zoom = Math.log2(
       (((40075 * Math.cos((city.lat * Math.PI) / 180)) / city.height) *
         Math.min(m.getSize().y, m.getSize().x * 1.13)) /
@@ -276,7 +288,13 @@ export function RequestMap({
     const paint = () => {
       pick(null)
       hint(null)
-      pts = draw(map, canvas, tiles, active.current.summary, active.current.heat)
+      pts = draw(
+        map,
+        canvas,
+        tiles,
+        areas ? { ...active.current.summary, cells: [] } : active.current.summary,
+        active.current.heat,
+      )
     }
     const nearest = (pt: L.Point) => {
       let min = active.current.heat ? 22 : 23,
@@ -340,7 +358,52 @@ export function RequestMap({
       map.remove()
       instance.current = null
     }
-  }, [city, large])
+  }, [city, large, !!areas])
+  useEffect(() => {
+    const map = instance.current
+    if (!areas || !map) return
+    const group = L.layerGroup().addTo(map)
+    const max = Math.max(1, ...areas.counts.slice(1))
+    for (const feature of areas.boundaries.features) {
+      const { district: id, label } = feature.properties
+      const selected = areas.selected === id
+      const opacity = 0.13 + (0.48 * areas.counts[id]) / max
+      const poly = L.polygon(
+        feature.geometry.coordinates.map((ring) => ring.map(([lng, lat]) => L.latLng(lat, lng))),
+        {
+          weight: selected ? 3 : 1.6,
+          color: selected ? '#3216a5' : '#5b4ec6',
+          fillColor: '#6641ea',
+          fillOpacity: opacity,
+          className: 'area-boundary d' + id,
+          smoothFactor: 0.45,
+        },
+      ).addTo(group)
+      const title = 'District ' + id + ' · ' + num(areas.counts[id]) + ' requests'
+      const select = () => areas.choose(id)
+      poly
+        .bindTooltip(title, { sticky: true })
+        .on('click', select)
+        .on('mouseover', () => poly.setStyle({ fillOpacity: Math.min(0.85, opacity + 0.17) }))
+        .on('mouseout', () => poly.setStyle({ fillOpacity: opacity }))
+      L.marker(label, {
+        title,
+        alt: title,
+        keyboard: true,
+        icon: L.divIcon({
+          html: String(id),
+          iconSize: [29, 29],
+          className: 'district-number' + (selected ? ' active' : ''),
+        }),
+      })
+        .addTo(group)
+        .on('click', select)
+      if (selected) poly.bringToFront()
+    }
+    return () => {
+      map.removeLayer(group)
+    }
+  }, [areas, large])
   useEffect(() => {
     active.current = { summary, heat }
     instance.current?.fire('redraw')
@@ -352,17 +415,26 @@ export function RequestMap({
   return (
     <section className={'panel map-card ' + (large ? 'large-map' : '')}>
       <div className="panel-head">
-        <h2>Request map</h2>
+        <h2>{areas ? 'Council districts' : 'Request map'}</h2>
         <div className="actions">
-          <label className="small select">
-            <Layers3 size={15} />
-            {mode}
-            <ChevronDown size={14} />
-            <select aria-label="Map layer" value={mode} onChange={(e) => setMode(e.target.value)}>
-              <option>Heatmap</option>
-              <option>Clusters</option>
-            </select>
-          </label>
+          {areas ? (
+            <span className="area-key">
+              Fewer <i /> More
+            </span>
+          ) : (
+            <label className="small select">
+              <Layers3 size={15} />
+              {mode}
+              <ChevronDown size={14} />
+              <select aria-label="Map layer" value={mode} onChange={(e) => setMode(e.target.value)}>
+                <option>Heatmap</option>
+                <option>Clusters</option>
+                {allowDistricts && city === 'elpaso' && !summary.d.area && (
+                  <option value="Districts">Council districts</option>
+                )}
+              </select>
+            </label>
+          )}
           {onExpand && (
             <button
               className="square"
@@ -394,20 +466,22 @@ export function RequestMap({
             <LocateFixed size={17} />
           </button>
         </div>
-        <div className="heat-key">
-          {heat ? (
-            <>
-              Low <span /> High
-            </>
-          ) : (
-            <>
-              <MapPin size={13} />
-              Requests per cluster
-            </>
-          )}
-        </div>
+        {!areas && (
+          <div className="heat-key">
+            {heat ? (
+              <>
+                Low <span /> High
+              </>
+            ) : (
+              <>
+                <MapPin size={13} />
+                Requests per cluster
+              </>
+            )}
+          </div>
+        )}
         {loading && <span className="map-note">{loading}</span>}
-        {!summary.mapped && !loading && <span className="map-note">No mapped requests</span>}
+        {!areas && !summary.mapped && !loading && <span className="map-note">No mapped requests</span>}
         {hover && !selected && (
           <div
             className="map-hover"

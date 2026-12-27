@@ -18,6 +18,7 @@ import {
   X,
   CircleHelp,
   Sparkles,
+  LandPlot,
 } from 'lucide-react'
 import {
   cities,
@@ -55,15 +56,27 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/manrope'
 import './styles.css'
 import './insights.css'
+import './areas.css'
+import { Districts } from './Districts'
+import { districtStats, type Boundaries } from './areas'
+import { population, populationUrl, populationYear, rateLabel, rankFlip } from './population'
+import { view } from './findings'
 
 const tabs = [
   ['overview', 'Overview', LayoutDashboard],
   ['insights', 'Insights', Sparkles],
+  ['districts', 'Districts', LandPlot],
   ['map', 'Map explorer', Map],
   ['compare', 'Compare cities', ArrowLeftRight],
 ] as const
 type Tab = (typeof tabs)[number][0]
 function tab(): Tab {
+  if (
+    location.hash === '#districts' &&
+    new URLSearchParams(location.search).get('city') &&
+    new URLSearchParams(location.search).get('city') !== 'elpaso'
+  )
+    return 'overview'
   return tabs.find(([k]) => k === location.hash.slice(1))?.[0] || 'overview'
 }
 function fromURL() {
@@ -86,6 +99,8 @@ function fromURL() {
       ? { start: query.get('on')!, end: query.get('until') || query.get('on')! }
       : undefined,
     vs: query.get('vs') || undefined,
+    normalized: query.get('unit') === 'per10k',
+    district: /^[1-8]$/.test(query.get('district') || '') ? Number(query.get('district')) : undefined,
   }
   return { city, against, selection }
 }
@@ -99,12 +114,14 @@ function urlFor(city: City, second: City, filter: Selection, page: Tab) {
   if (filter.status !== 'total') query.set('status', filter.status)
   if (filter.group) query.set('group', filter.group)
   if (filter.service && page !== 'compare') query.set('service', filter.service)
-  if (page === 'insights') {
+  if (page === 'compare' && filter.normalized) query.set('unit', 'per10k')
+  if (page === 'districts' && filter.district) query.set('district', String(filter.district))
+  if (page === 'insights' || page === 'districts' || page === 'compare') {
     if (filter.focus) {
       query.set('on', filter.focus.start)
       if (filter.focus.start !== filter.focus.end) query.set('until', filter.focus.end)
     }
-    if (filter.vs) query.set('vs', filter.vs)
+    if (filter.vs && page !== 'compare') query.set('vs', filter.vs)
   }
   return location.pathname + (query.size ? '?' + query : '') + '#' + page
 }
@@ -218,7 +235,8 @@ function Dates({
   close,
   m,
   historyStart,
-}: { m: Manifest; historyStart?: string } & FormProps) {
+  compare = false,
+}: { m: Manifest; historyStart?: string; compare?: boolean } & FormProps) {
   const [a, start] = useState((historyStart && f.focus?.start) || iso(m.start, f.start)),
     [b, end] = useState((historyStart && f.focus?.end) || iso(m.start, f.end))
   const offset = (d: string) => (Date.parse(d) - Date.parse(m.start)) / 86400000
@@ -227,7 +245,7 @@ function Dates({
       !!a &&
       !!b &&
       (historyStart
-        ? n >= 1 && n <= 90 && a >= historyStart && b <= m.end
+        ? n >= 1 && n <= 366 && a >= historyStart && b <= m.end
         : n >= 2 && offset(a) >= n && offset(b) <= 179)
   return (
     <Modal title="Reporting period" close={close}>
@@ -246,6 +264,22 @@ function Dates({
             </button>
           ))}
         </div>
+        {!historyStart && (
+          <button
+            className="link"
+            onClick={() => {
+              update({
+                ...f,
+                focus: { start: '2026-01-01', end: m.end > '2026-12-31' ? '2026-12-31' : m.end },
+                vs: undefined,
+              })
+              location.hash = 'insights'
+            }}
+          >
+            View {m.end < '2026-12-31' ? '2026 year to date' : '2026'} in Insights{' '}
+            <ArrowUpRight size={15} />
+          </button>
+        )}
         <div className="date-pair">
           <label>
             From
@@ -270,11 +304,13 @@ function Dates({
         </div>
         <p>
           {valid
-            ? historyStart && iso(a, -n) < historyStart
-              ? 'No earlier period covers all selected dates.'
-              : 'Compared with ' + rangeLabel(m.start, offset(a) - n, offset(a) - 1)
+            ? compare
+              ? n + ' days in both cities'
+              : historyStart && iso(a, -n) < historyStart
+                ? 'No earlier period covers all selected dates.'
+                : 'Compared with ' + rangeLabel(m.start, offset(a) - n, offset(a) - 1)
             : historyStart
-              ? 'Choose 1–90 days from ' +
+              ? 'Choose 1–366 days from ' +
                 dateLabel(historyStart, true) +
                 ' through ' +
                 dateLabel(m.end, true) +
@@ -391,8 +427,8 @@ function Sources({ m, close, refresh }: { m: Manifest; close: () => void; refres
           </button>
         </div>
         <p>
-          Daily reports use the latest common date across all four feeds. The separate citywide count
-          checks the source every five minutes. Publication delays vary.
+          Daily reports use the latest common date across all five feeds. The separate citywide count
+          checks every five minutes except in Houston, which uses a dated daily export.
         </p>
         {ids.map((c) => (
           <div key={c}>
@@ -425,8 +461,23 @@ function Sources({ m, close, refresh }: { m: Manifest; close: () => void; refres
           <a target="_blank" rel="noreferrer" href="https://docs.rcc-acis.org/acisws/">
             ACIS station observations
           </a>
-          . El Paso includes earlier EP311 records from April 2025. Local events link to their sources.
-          El Paso and Sun Metro release indexes are checked daily.
+          . History starts in January 2026 and in April 2025 for El Paso. Local events link to their
+          sources. El Paso and Sun Metro release indexes are checked daily.
+        </p>
+        <p>
+          Rates use{' '}
+          <a href={populationUrl} target="_blank" rel="noreferrer">
+            July {populationYear} Census estimates
+          </a>{' '}
+          for city limits. El Paso uses the{' '}
+          <a
+            href="https://gis.elpasotexas.gov/accela/rest/services/311/RepresentativeDistricts/MapServer/0"
+            target="_blank"
+            rel="noreferrer"
+          >
+            city’s council boundaries
+          </a>{' '}
+          for all dates.
         </p>
         <p>
           Map data ©{' '}
@@ -493,10 +544,21 @@ function Guide({ close }: { close: () => void }) {
           </p>
         </div>
         <div>
+          <b>Districts</b>
+          <p>
+            Districts use the same boundaries throughout the record. Locations outside a single district
+            stay in citywide totals only. A local service share compares its proportion of all reports
+            with the other seven districts. When a full earlier period is unavailable, the change uses
+            the final two equal windows of up to 30 days.
+          </p>
+        </div>
+        <div>
           <b>City comparisons</b>
           <p>
-            Group shares divide each service group’s volume by matching requests in its city. Local
-            service definitions, duplicates, reporting channels and population sizes affect comparisons.
+            Per 10,000 divides each count by the selected city’s 2025 population and multiplies by
+            10,000. Group shares divide each service group’s volume by matching requests in its city.
+            Local service definitions, duplicates, reporting channels and population sizes affect
+            comparisons.
           </p>
         </div>
       </div>
@@ -576,12 +638,24 @@ function CitySummary({
         <CitySelect city={s.d.city} choose={choose} second={second} exclude={exclude} />
       </div>
       <div className="city-totals">
-        {stats.map(([name, n]) => (
-          <div key={name}>
-            <span>{name}</span>
-            <strong>{n}</strong>
-          </div>
-        ))}
+        {stats.map(([name, n], i) => {
+          const value = s.f.status === 'total' ? [v.total, v.closed, v.open][i] : filteredValues(s)[i]
+          return (
+            <div key={name}>
+              <span>{name}</span>
+              <strong>{s.f.normalized && i < 3 ? rateLabel(value, s.d.city) : n}</strong>
+              {s.f.normalized && i < 3 && (
+                <small>
+                  {n} {s.f.status !== 'total' && i === 1 ? 'per day' : 'reports'}
+                </small>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <div className="pop-count">
+        {num(population[s.d.city])} residents · {populationYear} estimate{' '}
+        {s.f.normalized ? '' : ' · ' + rateLabel(v.total, s.d.city) + ' per 10k'}
       </div>
     </div>
   )
@@ -599,7 +673,10 @@ function App() {
   const [dialog, show] = useState(''),
     close = () => show('')
   const compare = page === 'compare'
-  const [archive, setArchive] = useState<Dataset>()
+  const [archive, setArchive] = useState<Partial<Record<City, Dataset>>>({})
+  const [boundaries, setBoundaries] = useState<Boundaries>()
+  const district = page === 'districts' && city === 'elpaso'
+  const longer = page === 'insights' || district || compare
   const [stations, setStations] = useState<Partial<Record<City, Station>>>({})
   const [events, setEvents] = useState<EventRecord[]>([])
   const [notices, setNotices] = useState<Notice[]>([])
@@ -613,9 +690,16 @@ function App() {
     close()
   }
   const pick = (c: City) => {
+    if (district && c !== 'elpaso') setPage('overview')
     if (c === second) change(city)
     setCity(c)
-    setFilter((o) => ({ ...o, service: '', focus: undefined, vs: undefined }))
+    setFilter((o) => ({
+      ...o,
+      service: '',
+      focus: o.focus && o.focus.start >= '2026-01-01' ? o.focus : undefined,
+      vs: undefined,
+      district: undefined,
+    }))
   }
   const chooseGroup = (g: string) =>
     setFilter((o) => ({ ...o, group: g === o.group ? '' : g, service: '' }))
@@ -647,6 +731,7 @@ function App() {
         if (active) {
           meta(data)
           store({})
+          setArchive({})
           fail(false)
         }
       } catch {
@@ -687,12 +772,12 @@ function App() {
       .catch(() => {
         if (current) setNotices([])
       })
-    binary<Dataset>('./context/elpaso.bin?v=' + encodeURIComponent(m.checked))
+    get('districts')
       .then((v) => {
-        if (current) setArchive(v)
+        if (current) setBoundaries(v)
       })
       .catch(() => {
-        if (current) setArchive(undefined)
+        if (current) fail(true)
       })
     return () => {
       current = false
@@ -717,15 +802,62 @@ function App() {
       active = false
     }
   }, [m, city, second, compare])
-  const a = useMemo(() => files[city] && report(files[city]!, f), [files[city], f])
-  const extended = useMemo(() => {
-    const data = files[city]
-    return data && city === 'elpaso' && archive ? joinHistory(data, archive) : data
-  }, [files[city], archive, city])
-  const inspection = useMemo(
-    () => (a && extended && page === 'insights' ? analysis(extended, a.current) : null),
-    [extended, a, page],
+  useEffect(() => {
+    if (!m) return
+    let active = true
+    const need = (compare ? [city, second] : [city]).filter(
+      (id) => !archive[id] && (id === 'elpaso' || longer),
+    )
+    Promise.all(
+      need.map((id) =>
+        binary<Dataset>('./context/' + id + '.bin?v=' + encodeURIComponent(m.checked)).then((d) => {
+          if (d.city !== id || iso(d.start, d.days.length) !== m.start) throw Error('History changed')
+          return d
+        }),
+      ),
+    )
+      .then((list) => {
+        if (active && list.length)
+          setArchive((o) => ({ ...o, ...Object.fromEntries(list.map((d) => [d.city, d])) }))
+      })
+      .catch(() => {
+        if (active && longer) fail(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [m, city, second, longer, compare])
+  const current = useMemo(() => files[city] && report(files[city]!, f), [files[city], f])
+  const extended = useMemo(
+    () => (files[city] && archive[city] ? joinHistory(files[city]!, archive[city]!) : files[city]),
+    [files[city], archive[city], city],
   )
+  const against = useMemo(
+    () =>
+      compare && files[second] && archive[second]
+        ? joinHistory(files[second]!, archive[second]!)
+        : files[second],
+    [compare, files[second], archive[second], second],
+  )
+  const inspection = useMemo(
+    () =>
+      current && extended && longer && (!compare || (!!f.focus && f.focus.start >= '2026-01-01'))
+        ? analysis(extended, current.current)
+        : null,
+    [extended, current, longer, compare],
+  )
+  const areaData = useMemo(
+    () =>
+      district && inspection && inspection.actual.d.districts
+        ? districtStats(inspection, f.district)
+        : undefined,
+    [district, inspection, f.district],
+  )
+  useEffect(() => {
+    if (areaData && !f.district && archive[city])
+      setFilter((o) => ({ ...o, district: areaData.selected }))
+  }, [areaData, f.district, archive, city])
+  const a = compare && inspection && current ? { ...current, current: inspection.actual } : current
   const inspect = (story: Story) => {
     const next: Selection = {
       ...f,
@@ -742,17 +874,36 @@ function App() {
     setPage('insights')
     window.scrollTo(0, 0)
   }
-  const b = useMemo(
-    () => (compare && files[second] ? report(files[second]!, f) : undefined),
-    [files[second], compare, f],
-  )
+  const b = useMemo(() => {
+    if (!compare || !files[second]) return
+    const r = report(files[second]!, f)
+    if (inspection && against && inspection.dates.start >= against.start)
+      r.current = view(against, f, inspection.dates)
+    return r
+  }, [files[second], compare, f, inspection, against])
   const groups = [
     ...new Set([...(a?.current.d.types || []), ...(b?.current.d.types || [])].map((t) => t[1])),
   ]
   const n = f.end - f.start + 1,
     activeFilters = [f.group, f.service, f.status === 'total' ? '' : f.status].filter(Boolean)
-  const ready = a && m && (!compare || b)
-  const mapProps = { mode, setMode: layer }
+  const ready =
+    a &&
+    m &&
+    (!compare || b) &&
+    (!longer || (!!archive[city] && (!compare || !!archive[second]))) &&
+    (!district || (!!areaData && !!boundaries))
+  const flip =
+    compare && a && b
+      ? rankFlip(a.current.d.city, a.current.total.total, b.current.d.city, b.current.total.total)
+      : null
+  const mapProps = {
+    mode,
+    setMode: (next: string) => {
+      if (next === 'Districts') {
+        location.hash = 'districts'
+      } else layer(next)
+    },
+  }
   return (
     <>
       <header>
@@ -761,13 +912,18 @@ function App() {
             <img src="./mark.svg" alt="" />
             CityScope
           </a>
-          <nav>
-            {tabs.map(([k, v, Icon]) => (
-              <a key={k} href={'#' + k} aria-current={k === page ? 'page' : undefined}>
-                <Icon size={17} />
-                {v}
-              </a>
-            ))}
+          <nav className={city === 'elpaso' ? 'has-districts' : ''}>
+            {tabs
+              .filter(([k]) => k !== 'districts' || city === 'elpaso')
+              .map(([k, v, Icon]) => (
+                <a key={k} aria-label={v} href={'#' + k} aria-current={k === page ? 'page' : undefined}>
+                  <Icon size={17} />
+                  <span className="full-tab">{v}</span>
+                  <span className="small-tab">
+                    {k === 'map' ? 'Map' : k === 'compare' ? 'Compare' : v}
+                  </span>
+                </a>
+              ))}
           </nav>
           <div className="utilities">
             <button disabled={!m} className="source-link" onClick={() => show('sources')}>
@@ -791,7 +947,17 @@ function App() {
                   <h1>
                     <CitySelect city={city} choose={pick} />
                   </h1>
-                  <Latest key={city + version} city={city} show={() => show('sources')} />
+                  {city === 'houston' ? (
+                    <button className="live pending" onClick={() => show('sources')}>
+                      {m && files[city]
+                        ? num(report(files[city]!, { ...initial, start: 179 }).current.total.total) +
+                          ' on ' +
+                          dateLabel(m.end)
+                        : 'Daily export'}
+                    </button>
+                  ) : (
+                    <Latest key={city + version} city={city} show={() => show('sources')} />
+                  )}
                 </>
               )}
             </div>
@@ -801,7 +967,7 @@ function App() {
             </p>
           </div>
           <div className="controls">
-            <button disabled={!m} onClick={() => show('dates')}>
+            <button disabled={!m || !ready} onClick={() => show('dates')}>
               <CalendarDays />
               {inspection && f.focus
                 ? 'Custom dates'
@@ -819,13 +985,70 @@ function App() {
               disabled={!ready}
               onClick={() =>
                 a &&
-                download(inspection ? [inspection.actual] : b ? [a.current, b.current] : [a.current])
+                download(
+                  areaData
+                    ? [areaData.local, areaData.rest]
+                    : b
+                      ? [a.current, b.current]
+                      : [inspection?.actual || a.current],
+                )
               }
             >
               <Download /> Export CSV
             </button>
           </div>
         </div>
+        {m && longer && (
+          <div className="scope-actions">
+            <div className="seg">
+              {[30, 90].map((days) => (
+                <button
+                  key={days}
+                  aria-pressed={!f.focus && f.end === 179 && n === days}
+                  onClick={() =>
+                    update({ ...f, start: 180 - days, end: 179, focus: undefined, vs: undefined })
+                  }
+                >
+                  {days}D
+                </button>
+              ))}
+              <button
+                aria-pressed={
+                  f.focus?.start === '2026-01-01' &&
+                  f.focus.end === (m.end > '2026-12-31' ? '2026-12-31' : m.end)
+                }
+                onClick={() =>
+                  update({
+                    ...f,
+                    focus: { start: '2026-01-01', end: m.end > '2026-12-31' ? '2026-12-31' : m.end },
+                    vs: undefined,
+                  })
+                }
+              >
+                {m.end < '2026-12-31' ? '2026 YTD' : '2026'}
+              </button>
+            </div>
+            {compare ? (
+              <div className="seg">
+                <button aria-pressed={!f.normalized} onClick={() => update({ ...f, normalized: false })}>
+                  Count
+                </button>
+                <button aria-pressed={!!f.normalized} onClick={() => update({ ...f, normalized: true })}>
+                  Per 10,000 residents
+                </button>
+              </div>
+            ) : city === 'elpaso' ? (
+              <a href={district ? '#insights' : '#districts'}>
+                {district ? 'Citywide insights' : 'Compare districts'} <ArrowUpRight size={14} />
+              </a>
+            ) : null}
+          </div>
+        )}
+        {compare && f.focus && f.focus.start < '2026-01-01' && (
+          <p className="note">
+            Shared history starts January 2026. Showing the recent reporting period.
+          </p>
+        )}
         {activeFilters.length > 0 && (
           <div className="chips">
             {activeFilters.map((item, i) => (
@@ -863,7 +1086,9 @@ function App() {
         )}
         {ready && a && m && (
           <>
-            {inspection ? (
+            {areaData && boundaries ? (
+              <Districts f={f} update={update} data={areaData} boundaries={boundaries} {...mapProps} />
+            ) : inspection && !compare ? (
               <InsightPage
                 key={city}
                 info={inspection}
@@ -883,19 +1108,50 @@ function App() {
                   </button>
                   <CitySummary r={b} choose={change} second exclude={city} />
                 </div>
+                {flip && (
+                  <button
+                    className="reversal"
+                    onClick={() => update({ ...f, normalized: !f.normalized })}
+                  >
+                    <ArrowLeftRight size={17} />
+                    <span>
+                      <b>{cities[flip.volume].name}</b> recorded more requests.{' '}
+                      <b>{cities[flip.rate].name}</b> recorded more per 10,000 residents.
+                    </span>
+                    <strong>
+                      {f.normalized ? 'See counts' : 'See rates'} <ChevronRight size={14} />
+                    </strong>
+                  </button>
+                )}
                 <div className="twins">
-                  <Trends r={a} second={b.current} />
-                  <Comparison a={a.current} b={b.current} select={chooseGroup} />
+                  <Trends
+                    r={a}
+                    second={b.current}
+                    key={a.current.days.length}
+                    normalized={f.normalized}
+                  />
+                  <Comparison
+                    a={a.current}
+                    b={b.current}
+                    select={chooseGroup}
+                    normalized={f.normalized}
+                  />
                 </div>
                 <p className="note">
-                  Counts reflect local reporting practices and population sizes. Group shares use each
-                  city’s own total. Heat intensity scales independently for each map.
+                  {f.normalized
+                    ? 'Request totals and service groups are shown per 10,000 residents. Raw counts remain visible.'
+                    : 'Group shares use each city’s own total.'}{' '}
+                  Population uses{' '}
+                  <a href={populationUrl} target="_blank" rel="noreferrer">
+                    {populationYear} Census city estimates
+                  </a>
+                  . Local reporting practices differ. Map intensity scales independently.
                 </p>
                 <div className="twins">
                   {[a, b].map((r) => (
                     <div key={r.current.d.city} className="city-map">
                       <h3>{cities[r.current.d.city].name}</h3>
-                      <RequestMap summary={r.current} {...mapProps} />
+                      <RequestMap summary={r.current} {...mapProps} allowDistricts={false} />
                     </div>
                   ))}
                 </div>
@@ -933,14 +1189,16 @@ function App() {
             )}
             <footer>
               <span>
-                {inspection
-                  ? num(inspection.actual.mapped) + ' mapped'
+                {areaData
+                  ? num(areaData.local.total.total) + ' district requests'
                   : compare
                     ? 'Both cities'
-                    : num(a.current.mapped) +
-                      ' mapped · ' +
-                      num(a.current.total.other) +
-                      ' with other statuses'}{' '}
+                    : inspection
+                      ? num(inspection.actual.mapped) + ' mapped'
+                      : num(a.current.mapped) +
+                        ' mapped · ' +
+                        num(a.current.total.other) +
+                        ' with other statuses'}{' '}
                 · Updated {dateLabel(m.checked.slice(0, 10), true)}
               </span>
               <button onClick={() => show('guide')}>
@@ -950,13 +1208,20 @@ function App() {
           </>
         )}
         {dialog === 'dates' && m && (
-          <Dates m={m} f={f} update={update} close={close} historyStart={inspection?.actual.d.start} />
+          <Dates
+            m={m}
+            f={f}
+            update={update}
+            close={close}
+            historyStart={compare ? '2026-01-01' : inspection?.actual.d.start}
+            compare={compare}
+          />
         )}
         {dialog === 'filters' && a && (
           <Filters
             f={f}
             compare={compare}
-            types={compare ? groups.map((g) => ['', g]) : a.current.d.types}
+            types={compare ? groups.map((g) => ['', g]) : (inspection?.actual.d || a.current.d).types}
             update={update}
             close={close}
           />
