@@ -1,3 +1,5 @@
+import { Equity } from './Equity.tsx'
+import { Timing } from './Timing'
 import { useState } from 'react'
 import { ArrowUpRight, ChevronRight, MapPin, Navigation, TrendingUp } from 'lucide-react'
 import { RequestMap } from './Map'
@@ -62,6 +64,22 @@ export function Districts({ data, boundaries, f, update, mode, setMode }: Props)
                 Local requests
               </button>
             </div>
+            <a
+              className="district-source"
+              href={
+                '?' +
+                new URLSearchParams({
+                  city: 'elpaso',
+                  zone: String(selected),
+                  ...(f.service ? { service: f.service } : {}),
+                  ...(f.group ? { group: f.group } : {}),
+                  ...(f.status === 'total' ? {} : { status: f.status }),
+                }) +
+                '#hotspots'
+              }
+            >
+              District hotspots <ArrowUpRight size={13} />
+            </a>
             <a href={boundaries.url} className="district-source" target="_blank" rel="noreferrer">
               City boundaries <ArrowUpRight size={13} />
             </a>
@@ -180,6 +198,13 @@ export function Districts({ data, boundaries, f, update, mode, setMode }: Props)
           </p>
         </section>
       </div>
+      <Equity
+        data={data}
+        choose={(id) => {
+          toggle(false)
+          choose(id)
+        }}
+      />
       <div className="panels area-pair">
         <section className="panel area-services">
           <div className="panel-head">
@@ -251,6 +276,14 @@ export function Districts({ data, boundaries, f, update, mode, setMode }: Props)
           areas
         />
       </div>
+      <Timing
+        s={local}
+        drill={(start, end) => {
+          update({ ...f, district: selected, status: 'open', focus: { start, end }, vs: undefined })
+          toggle(true)
+          window.scrollTo(0, 0)
+        }}
+      />
     </div>
   )
 }

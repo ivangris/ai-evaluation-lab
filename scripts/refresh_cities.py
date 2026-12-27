@@ -4,6 +4,7 @@ import gzip
 import json
 import math
 import re
+from bisect import bisect_left
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
@@ -23,6 +24,17 @@ PERIOD = 180
 ROOT = Path(__file__).resolve().parents[1]
 DAY = timedelta(days=1)
 DEST = ROOT / "city/public/data"
+# Inclusive upper limits in hours. Duration counts are separated from the map
+# to preserve aggregation even where a cell contains a single request.
+TIMED = {"dc", "austin", "sf", "houston"}
+LIMITS = (0.25, 0.5, *range(1, 49), *(24 * d for d in range(3, 61)), 90*24, 180*24, 365*24)
+
+
+def duration_bucket(hours):
+    if type(hours) not in (float, int) or not math.isfinite(hours) or hours < 0:
+        return -1
+    return bisect_left(LIMITS, hours)
+
 # Non-exclusive real-world issues are assigned to one reporting group.
 GROUPS = {
     "General & feedback": (
@@ -96,14 +108,17 @@ def aggregate(city, rows, start, period=PERIOD):
     dx = dy / math.cos(math.radians((south+north)/2))
     services = {}
     days = [defaultdict(lambda: [0, 0, 0]) for _ in range(period)]
+    durations = [defaultdict(int) for _ in range(period)] if city in TIMED else None
     count, mapped = 0, 0
-    for created, service, lat, lon, state, _ in rows:
+    for created, service, lat, lon, state, hours in rows:
         offset = (date.fromisoformat(created) - start).days
         if not 0 <= offset < period:
             raise ValueError("Source returned dates outside the reporting period")
         if not service or len(service) > 200 or re.search(r"[<>\x00-\x1f]", service):
             raise ValueError("Invalid service field")
         idx = services.setdefault(service, len(services))
+        if durations is not None and state == "closed":
+            durations[offset][idx, duration_bucket(hours)] += 1
         x, y = -1, -1
         if lat is not None and lon is not None and south <= lat < north and west <= lon < east:
             x, y = int((lon-west)/dx), int((lat-south)/dy)
@@ -121,6 +136,8 @@ def aggregate(city, rows, start, period=PERIOD):
     if city == "elpaso":
         # A cell can straddle districts. Keep its separate counts, never publish request points.
         output["districts"] = [[key[3] for key in sorted(day)] for day in days]
+    if durations is not None:
+        output["durations"] = [[v for key in sorted(day) for v in (*key, day[key])] for day in durations]
     return output
 
 def main():

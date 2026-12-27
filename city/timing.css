@@ -1,0 +1,129 @@
+.timing {
+  scroll-margin-top: 92px;
+}
+.timing .panel-head {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.timing .panel-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.timing h2 svg {
+  color: var(--accent);
+}
+.timing-body {
+  padding: 0 var(--pad) var(--pad);
+}
+.timing-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: clamp(20px, 5vw, 80px);
+  align-items: center;
+}
+.measure-date {
+  font-size: 13px;
+  color: var(--slate);
+  margin: 0;
+}
+.time-figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 18px 0;
+}
+.time-figures > div,
+.time-note,
+.time-caveat {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.time-figures b {
+  display: block;
+  font: 750 clamp(17px, 1.48vw, 23px) var(--display);
+  letter-spacing: -0.025em;
+  color: #15223c;
+}
+.time-band {
+  display: grid;
+  grid-template-columns: 86px minmax(35px, 1fr) 64px 58px 12px;
+  align-items: center;
+  width: 100%;
+  text-align: right;
+  gap: 9px;
+  padding: 8px 0;
+  font-size: 12px;
+  color: var(--slate);
+  font-variant-numeric: tabular-nums;
+}
+.time-band span:first-child {
+  text-align: left;
+}
+.time-band i,
+.time-band b {
+  display: block;
+  border-radius: 6px;
+  height: 9px;
+  background: #f0effa;
+}
+.time-band b {
+  background: #7861f5;
+}
+.time-band:last-child b {
+  background: #ed9146;
+}
+.time-band svg {
+  color: var(--accent);
+}
+button.time-band:hover {
+  background: #f6f5ff;
+}
+.time-note {
+  margin: 0;
+}
+.time-caveat {
+  margin: 16px 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.time-compare {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  padding: 11px 0;
+}
+.time-compare b {
+  text-align: right;
+}
+.time-compare:first-child b:nth-child(2) {
+  color: var(--accent);
+}
+.time-compare:first-child b:last-child {
+  color: #008b75;
+}
+.time-compare + .time-note {
+  margin-top: 12px;
+}
+@media (max-width: 800px) {
+  .timing-content {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 490px) {
+  .time-band {
+    grid-template-columns: 71px minmax(22px, 1fr) 47px 42px 9px;
+    gap: 5px;
+    font-size: 11px;
+  }
+  .time-compare {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .time-compare b {
+    overflow-wrap: anywhere;
+  }
+}

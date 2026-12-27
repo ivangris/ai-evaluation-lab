@@ -46,6 +46,8 @@ import {
   type Focus,
 } from './findings'
 import { Trends } from './Charts'
+import { WeatherLag } from './WeatherLag.tsx'
+import { Timing } from './Timing'
 import { RequestMap } from './Map'
 import { eventComparison } from './findings'
 
@@ -757,6 +759,18 @@ export function InsightPage({ info, f, update, events, notices, station, mode, s
               Peak · {dateLabel(a.peak.date)} · {num(a.peak.n)}
             </button>
           )}
+          <button
+            onClick={() =>
+              document.getElementById('weather-lag')?.scrollIntoView({ behavior: 'smooth' })
+            }
+          >
+            Weather sensitivity
+          </button>
+          <button
+            onClick={() => document.getElementById('timing')?.scrollIntoView({ behavior: 'smooth' })}
+          >
+            Service timing
+          </button>
           <a
             href="#history-chart"
             onClick={(e) => {
@@ -804,6 +818,14 @@ export function InsightPage({ info, f, update, events, notices, station, mode, s
           <Trends r={{ current: s, prior: s }} inspect={jump} solo key={dates.start} />
         )}
       </div>
+      <WeatherLag s={s} station={station} jump={jump} service={service} />
+      <Timing
+        s={s}
+        drill={(start, end) => {
+          select({ ...f, status: 'open', focus: { start, end }, vs: undefined })
+          goTitle()
+        }}
+      />
       <div className="panels insight-lower" id="history-chart">
         <div className="stack">
           <HistoryPanel series={h} selected={dates} station={station} jump={jump} />

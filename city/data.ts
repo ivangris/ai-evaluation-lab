@@ -61,6 +61,7 @@ export const ids = Object.keys(cities) as City[]
 export type Counts = { total: number; closed: number; open: number; other: number }
 export type Cell = Counts & { lat: number; lon: number; types: Map<number, number> }
 export type Dataset = {
+  durations?: number[][]
   districts?: number[][]
   area?: string
   city: City
@@ -82,6 +83,11 @@ export type Selection = {
   vs?: string
   district?: number
   normalized?: boolean
+  hotCell?: string
+  hotZone?: number
+  hotSpan?: string
+  hotMin?: number
+  hotMonth?: string
 }
 export const initial: Selection = { start: 150, end: 179, group: '', service: '', status: 'total' }
 export const num = (v: number) => v.toLocaleString('en-US')

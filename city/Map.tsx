@@ -3,13 +3,14 @@ import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
 import { Expand, LocateFixed, Minus, Plus, X, ChevronDown, Layers3, MapPin } from 'lucide-react'
 import { binary, cities, num, type Summary, type City } from './data'
+import { spotID } from './recurrence'
 import type { Boundaries } from './areas'
 
-type Tile = [number, number, string[], [string, string, number, number, number, number][]]
+export type Tile = [number, number, string[], [string, string, number, number, number, number][]]
 type Point = { x: number; y: number; value: number; rows: number[] }
 const atlas = new Map<City, Promise<Tile[]>>()
 const paths = new WeakMap<Tile, Path2D[]>()
-function getTiles(city: City) {
+export function getTiles(city: City) {
   if (!atlas.has(city))
     atlas.set(
       city,
@@ -78,7 +79,13 @@ function paintHeat(c: CanvasRenderingContext2D, pts: Point[], w: number, h: numb
   ctx.putImageData(pixels, 0, 0)
   c.drawImage(a, 0, 0)
 }
-function draw(map: L.Map, canvas: HTMLCanvasElement, tiles: Tile[], summary: Summary, heat: boolean) {
+export function draw(
+  map: L.Map,
+  canvas: HTMLCanvasElement,
+  tiles: Tile[],
+  summary: Pick<Summary, 'd' | 'cells'>,
+  heat: boolean,
+) {
   const { x: w, y: h } = map.getSize()
   if (!w || !h) return []
   L.DomUtil.setPosition(canvas, map.containerPointToLayerPoint([0, 0]))
@@ -429,6 +436,7 @@ export function RequestMap({
               <select aria-label="Map layer" value={mode} onChange={(e) => setMode(e.target.value)}>
                 <option>Heatmap</option>
                 <option>Clusters</option>
+                {allowDistricts && <option value="Hotspots">Recurring hotspots</option>}
                 {allowDistricts && city === 'elpaso' && !summary.d.area && (
                   <option value="Districts">Council districts</option>
                 )}
@@ -512,6 +520,27 @@ export function RequestMap({
                   <b>{num(n)}</b>
                 </div>
               ))}
+            {selected.rows.length === 1 && summary.cells[selected.rows[0]] && (
+              <a
+                className="cell-story"
+                href={
+                  '?' +
+                  new URLSearchParams({
+                    city,
+                    cell: spotID(summary.d, summary.cells[selected.rows[0]]),
+                    ...(summary.f.service ? { service: summary.f.service } : {}),
+                    ...(summary.f.group ? { group: summary.f.group } : {}),
+                    ...(summary.f.status !== 'total' ? { status: summary.f.status } : {}),
+                    ...(summary.d.area && summary.f.district
+                      ? { zone: String(summary.f.district) }
+                      : {}),
+                  }) +
+                  '#hotspots'
+                }
+              >
+                View cell history <Expand size={13} />
+              </a>
+            )}
           </div>
         )}
         <div className="credit">

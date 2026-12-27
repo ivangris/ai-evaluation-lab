@@ -18,6 +18,7 @@ import {
   X,
   CircleHelp,
   Sparkles,
+  Locate,
   LandPlot,
 } from 'lucide-react'
 import {
@@ -57,6 +58,9 @@ import '@fontsource-variable/manrope'
 import './styles.css'
 import './insights.css'
 import './areas.css'
+import { Hotspots } from './Hotspots'
+import { recurring, exportHot } from './recurrence'
+import { TimingCompare } from './Timing'
 import { Districts } from './Districts'
 import { districtStats, type Boundaries } from './areas'
 import { population, populationUrl, populationYear, rateLabel, rankFlip } from './population'
@@ -66,6 +70,7 @@ const tabs = [
   ['overview', 'Overview', LayoutDashboard],
   ['insights', 'Insights', Sparkles],
   ['districts', 'Districts', LandPlot],
+  ['hotspots', 'Hotspots', Locate],
   ['map', 'Map explorer', Map],
   ['compare', 'Compare cities', ArrowLeftRight],
 ] as const
@@ -99,6 +104,20 @@ function fromURL() {
       ? { start: query.get('on')!, end: query.get('until') || query.get('on')! }
       : undefined,
     vs: query.get('vs') || undefined,
+    hotCell: /^\d{1,4}-\d{1,4}$/.test(query.get('cell') || '') ? query.get('cell')! : undefined,
+    hotSpan: ['all', '6', '12', '2026'].includes(query.get('history') || '')
+      ? query.get('history')!
+      : undefined,
+    hotZone:
+      city === 'elpaso' && /^[1-8]$/.test(query.get('zone') || '')
+        ? Number(query.get('zone'))
+        : undefined,
+    hotMin:
+      [2, 3, 6, 9, 12].includes(Number(query.get('min'))) &&
+      !(Number(query.get('min')) > 6 && query.get('history') === '6')
+        ? Number(query.get('min'))
+        : undefined,
+    hotMonth: /^\d{4}-\d\d$/.test(query.get('month') || '') ? query.get('month')! : undefined,
     normalized: query.get('unit') === 'per10k',
     district: /^[1-8]$/.test(query.get('district') || '') ? Number(query.get('district')) : undefined,
   }
@@ -115,6 +134,13 @@ function urlFor(city: City, second: City, filter: Selection, page: Tab) {
   if (filter.group) query.set('group', filter.group)
   if (filter.service && page !== 'compare') query.set('service', filter.service)
   if (page === 'compare' && filter.normalized) query.set('unit', 'per10k')
+  if (page === 'hotspots') {
+    if (filter.hotCell) query.set('cell', filter.hotCell)
+    if (filter.hotSpan) query.set('history', filter.hotSpan)
+    if (filter.hotMin) query.set('min', String(filter.hotMin))
+    if (filter.hotZone) query.set('zone', String(filter.hotZone))
+    if (filter.hotMonth) query.set('month', filter.hotMonth)
+  }
   if (page === 'districts' && filter.district) query.set('district', String(filter.district))
   if (page === 'insights' || page === 'districts' || page === 'compare') {
     if (filter.focus) {
@@ -544,6 +570,14 @@ function Guide({ close }: { close: () => void }) {
           </p>
         </div>
         <div>
+          <b>Recurring hotspots</b>
+          <p>
+            Each 500 m cell is ranked by how many months the same service appears there. A month with
+            multiple reports counts once. A marker can represent repeated reports, several incidents or a
+            shared reporting location. Playback uses a fixed scale across months.
+          </p>
+        </div>
+        <div>
           <b>Districts</b>
           <p>
             Districts use the same boundaries throughout the record. Locations outside a single district
@@ -676,7 +710,8 @@ function App() {
   const [archive, setArchive] = useState<Partial<Record<City, Dataset>>>({})
   const [boundaries, setBoundaries] = useState<Boundaries>()
   const district = page === 'districts' && city === 'elpaso'
-  const longer = page === 'insights' || district || compare
+  const hot = page === 'hotspots'
+  const longer = page === 'insights' || district || compare || hot
   const [stations, setStations] = useState<Partial<Record<City, Station>>>({})
   const [events, setEvents] = useState<EventRecord[]>([])
   const [notices, setNotices] = useState<Notice[]>([])
@@ -699,6 +734,9 @@ function App() {
       focus: o.focus && o.focus.start >= '2026-01-01' ? o.focus : undefined,
       vs: undefined,
       district: undefined,
+      hotCell: undefined,
+      hotZone: undefined,
+      hotMonth: undefined,
     }))
   }
   const chooseGroup = (g: string) =>
@@ -841,10 +879,14 @@ function App() {
   )
   const inspection = useMemo(
     () =>
-      current && extended && longer && (!compare || (!!f.focus && f.focus.start >= '2026-01-01'))
+      current && extended && longer && !hot && (!compare || (!!f.focus && f.focus.start >= '2026-01-01'))
         ? analysis(extended, current.current)
         : null,
-    [extended, current, longer, compare],
+    [extended, current, longer, compare, hot],
+  )
+  const hotspots = useMemo(
+    () => (hot && extended && archive[city] ? recurring(extended, f) : undefined),
+    [hot, extended, archive[city], f.hotZone, f.hotMin, f.hotSpan, f.service, f.group, f.status],
   )
   const areaData = useMemo(
     () =>
@@ -899,7 +941,15 @@ function App() {
   const mapProps = {
     mode,
     setMode: (next: string) => {
-      if (next === 'Districts') {
+      if (next === 'Hotspots') {
+        update({
+          ...f,
+          hotZone: district ? areaData?.selected : undefined,
+          hotCell: undefined,
+          hotMonth: undefined,
+        })
+        location.hash = 'hotspots'
+      } else if (next === 'Districts') {
         location.hash = 'districts'
       } else layer(next)
     },
@@ -963,19 +1013,25 @@ function App() {
             </div>
             <p>
               311 service requests <span>·</span>{' '}
-              {inspection ? spanLabel(inspection.dates) : m && rangeLabel(m.start, f.start, f.end)}
+              {hotspots
+                ? spanLabel({ start: hotspots.months[0].start, end: hotspots.months.at(-1)!.end })
+                : inspection
+                  ? spanLabel(inspection.dates)
+                  : m && rangeLabel(m.start, f.start, f.end)}
             </p>
           </div>
           <div className="controls">
-            <button disabled={!m || !ready} onClick={() => show('dates')}>
-              <CalendarDays />
-              {inspection && f.focus
-                ? 'Custom dates'
-                : f.end === 179
-                  ? 'Last ' + n + ' days'
-                  : 'Custom dates'}
-              <ChevronDown size={15} />
-            </button>
+            {!hot && (
+              <button disabled={!m || !ready} onClick={() => show('dates')}>
+                <CalendarDays />
+                {inspection && f.focus
+                  ? 'Custom dates'
+                  : f.end === 179
+                    ? 'Last ' + n + ' days'
+                    : 'Custom dates'}
+                <ChevronDown size={15} />
+              </button>
+            )}
             <button disabled={!ready} onClick={() => show('filters')}>
               <SlidersHorizontal /> Filters
               {activeFilters.length ? ' (' + activeFilters.length + ')' : ''}
@@ -984,21 +1040,23 @@ function App() {
               className="primary"
               disabled={!ready}
               onClick={() =>
-                a &&
-                download(
-                  areaData
-                    ? [areaData.local, areaData.rest]
-                    : b
-                      ? [a.current, b.current]
-                      : [inspection?.actual || a.current],
-                )
+                hotspots && extended
+                  ? exportHot(extended, f, hotspots)
+                  : a &&
+                    download(
+                      areaData
+                        ? [areaData.local, areaData.rest]
+                        : b
+                          ? [a.current, b.current]
+                          : [inspection?.actual || a.current],
+                    )
               }
             >
               <Download /> Export CSV
             </button>
           </div>
         </div>
-        {m && longer && (
+        {m && longer && !hot && (
           <div className="scope-actions">
             <div className="seg">
               {[30, 90].map((days) => (
@@ -1086,7 +1144,9 @@ function App() {
         )}
         {ready && a && m && (
           <>
-            {areaData && boundaries ? (
+            {hotspots && extended ? (
+              <Hotspots key={city} d={extended} h={hotspots} f={f} update={update} />
+            ) : areaData && boundaries ? (
               <Districts f={f} update={update} data={areaData} boundaries={boundaries} {...mapProps} />
             ) : inspection && !compare ? (
               <InsightPage
@@ -1147,6 +1207,7 @@ function App() {
                   </a>
                   . Local reporting practices differ. Map intensity scales independently.
                 </p>
+                <TimingCompare a={a.current} b={b.current} />
                 <div className="twins">
                   {[a, b].map((r) => (
                     <div key={r.current.d.city} className="city-map">
@@ -1189,16 +1250,18 @@ function App() {
             )}
             <footer>
               <span>
-                {areaData
-                  ? num(areaData.local.total.total) + ' district requests'
-                  : compare
-                    ? 'Both cities'
-                    : inspection
-                      ? num(inspection.actual.mapped) + ' mapped'
-                      : num(a.current.mapped) +
-                        ' mapped · ' +
-                        num(a.current.total.other) +
-                        ' with other statuses'}{' '}
+                {hotspots
+                  ? num(hotspots.list.length) + ' recurring cells'
+                  : areaData
+                    ? num(areaData.local.total.total) + ' district requests'
+                    : compare
+                      ? 'Both cities'
+                      : inspection
+                        ? num(inspection.actual.mapped) + ' mapped'
+                        : num(a.current.mapped) +
+                          ' mapped · ' +
+                          num(a.current.total.other) +
+                          ' with other statuses'}{' '}
                 · Updated {dateLabel(m.checked.slice(0, 10), true)}
               </span>
               <button onClick={() => show('guide')}>
@@ -1221,7 +1284,11 @@ function App() {
           <Filters
             f={f}
             compare={compare}
-            types={compare ? groups.map((g) => ['', g]) : (inspection?.actual.d || a.current.d).types}
+            types={
+              compare
+                ? groups.map((g) => ['', g])
+                : (hot && extended ? extended : inspection?.actual.d || a.current.d).types
+            }
             update={update}
             close={close}
           />

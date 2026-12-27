@@ -6,6 +6,16 @@ Explore public 311 service requests in El Paso, Houston, Austin, Washington, DC 
 
 ![El Paso council district map and changes in District 8 compared with the other seven districts](docs/districts.png)
 
+## Recurring hotspots
+
+[Play the El Paso noise timeline](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&history=2026&zone=5&cell=80-51&service=Noise+Complaint&month=2026-06#hotspots). Click a marker or a ranked location to pin its history. Press **Play** to see the map change each month, or choose a month on the chart. Click a daily bar to open the same service and date for the district or city. Copy the URL to share the selection. **Export CSV** includes every month, including zeros, for the qualifying cells and any selected exception.
+
+![Noise reports in a 500 meter square near Tierra Humeda, with June 2026 selected](docs/hotspots.png)
+
+- The default ranks locations with the same service in at least three distinct calendar months over the latest twelve months. Months need not be consecutive. The full history starts in April 2025 for El Paso and January 2026 elsewhere. Partial months have striped bars.
+- The [ranking](city/recurrence.ts) counts one representative service per square, first by months with reports, then by total volume, then alphabetically. Filter a service to follow it across all cells. Monthly playback holds the markers' scale constant. The selected ring stays visible during quiet months.
+- A square can span several blocks or cross a council boundary. District filters use the original request locations. Labels identify nearby places. Repeated reports may describe one incident or several, and reports entered at a common location can form a hotspot.
+
 ## Council districts
 
 [Open the El Paso map](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso#districts) and select a polygon, a numbered marker or a district button. The initial selection is the district with the most matching reports. Map shading represents volume. **Local requests** shows the selected district’s approximate 500 m cells. A comparison export identifies the district and the other seven districts separately.
@@ -15,6 +25,18 @@ Explore public 311 service requests in El Paso, Houston, Austin, Washington, DC 
 - If the history is too short for a full previous period, district totals still cover the complete selection. Changes compare the last two equal windows of up to 30 days within that selection, with dates shown. Windows shorter than seven days are skipped in this fallback.
 
 The [official El Paso district map](https://gis.elpasotexas.gov/accela/rest/services/311/RepresentativeDistricts/MapServer/0) is pinned to its December 27, 2026 snapshot for consistent historical geography. The [spatial join](scripts/districts.py) uses each original point before gridding, preserving separate counts where a grid cell straddles two districts. Missing, outside and ambiguous locations remain in citywide totals and are excluded from both district comparisons. To adopt a new boundary vintage, review the change from `python scripts/districts.py --refresh`, then rebuild all request data.
+
+**District comparison** ranks each district against the other seven combined. Select a row to return to the map. Demand uses [2020 Census block population estimates](docs/DISTRICTS.md) for the pinned boundaries. Closed share counts completed requests out of all requests created in the selected period and service, including cancelled and duplicate reports in the denominator. Differences can reflect reporting access, service mix or how long the requests have had to close. [Explore District 5 noise reports](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&district=5&service=Noise+Complaint&on=2026-01-01&until=2026-12-26#districts).
+
+## Weather and service timing
+
+Open [El Paso potholes](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&service=Pothole#insights) and select **Weather sensitivity**. Pick a precipitation threshold and an offset from the day before through three days later. Click a pair to compare the two report dates on the map. The analysis uses the full published history for that city and the current service and status filters.
+
+The [matching routine](city/weatherLag.ts) uses the nearest earlier dry period on the same weekdays within eight weeks. It requires a four-day break below the threshold before a wet day and five observed zeros for the dry comparison. It skips incomplete records, holiday windows and reused controls. At least five pairs are required for a summary. An airport station can miss local storms. More reports after rain do not establish a cause.
+
+**Service timing** shows the age of requests still marked open as of the last published intake date. Select an age band to inspect its creation dates. For Austin, Houston, San Francisco and Washington, DC, the dashboard also shows administrative closure times in **Insights** and **Compare cities**. El Paso lacks a completion timestamp.
+
+[Closure percentiles](city/durations.ts) use the interval containing the nearest rank, with the upper boundary included. The snapshot stores grouped durations by creation date and service, separately from map locations. The measured count excludes missing or negative elapsed times. Recent cohorts have less follow-up. A closure can represent a transfer or duplicate and cannot establish the time of first response or repair.
 
 ## Comparing cities
 

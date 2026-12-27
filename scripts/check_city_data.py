@@ -13,6 +13,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DAYS = 180
 STATES = ("closed", "open", "other")
+TIMED = {"austin", "sf", "dc", "houston"}
+
+
+def time_code(hours):
+    # Calculate the bucket independently from the producer's list search.
+    if type(hours) not in (int, float) or not math.isfinite(hours) or hours < 0:
+        return -1
+    if hours <= .25:
+        return 0
+    if hours <= .5:
+        return 1
+    if hours <= 48:
+        return math.ceil(hours) + 1
+    if hours <= 60*24:
+        return math.ceil(hours/24) + 47
+    return 108 + sum(hours > day*24 for day in (90, 180, 365))
+
+
 # Independent copy of the release contract. Do not infer limits from the file under test.
 BOUNDS = {
     "dc": (38.78, 39.01, -77.13, -76.90),
@@ -68,6 +86,14 @@ def check_method():
             "Co-located requests, unlocated requests or status counts changed")
     require(result["count"] == DAYS + 4 and result["mapped"] == DAYS + 2,
             "Unmapped reports must still contribute to totals")
+    require(result["durations"][0] == [0, 8, 1, 0, 34, 1] and not result["durations"][1],
+            "Only closed requests should contribute to the duration histogram")
+    from refresh_cities import duration_bucket
+    for limit in (.25, .5, *range(1, 49), *(n*24 for n in range(3, 61)), 90*24, 180*24, 365*24):
+        for sample in (limit-.0001, limit, limit+.0001):
+            require(duration_bucket(sample) == time_code(sample), "Duration bin disagreement")
+    for invalid in (None, -1, float("nan"), float("inf"), True):
+        require(duration_bucket(invalid) == -1, "Invalid duration counted")
     invalid = [
         rows[1:],  # missing day
         [(d, s, None, None, state, h) for d, s, _, _, state, h in rows],
@@ -123,12 +149,15 @@ def source_counts(city):
     _, _, dy, dx = geometry(city)[0]
     records = json.loads((ROOT / f"output/raw-{city}.json").read_bytes())
     counts = Counter()
-    for day, service, lat, lon, state, _ in records:
+    times = Counter()
+    for day, service, lat, lon, state, hours in records:
         x = y = -1
         if lat is not None and lon is not None and south <= lat < north and west <= lon < east:
             x, y = math.floor((lon - west) / dx), math.floor((lat - south) / dy)
         counts[day, service, x, y, state] += 1
-    return counts
+        if state == "closed" and city in TIMED:
+            times[day, service, time_code(hours)] += 1
+    return counts, times
 
 
 def verify_city(folder, city, start, total, raw, days=DAYS):
@@ -138,6 +167,9 @@ def verify_city(folder, city, start, total, raw, days=DAYS):
     if city == "elpaso":
         fields.add("districts")
         require(len(data.get("districts", [])) == days, "Missing El Paso district assignments")
+    if city in TIMED:
+        fields.add("durations")
+        require(len(data.get("durations", [])) == days, "Missing duration histograms")
     require(set(data) == fields,
             f"{city}: unexpected public fields")
     require(data["city"] == city and data["start"] == start.isoformat(),
@@ -151,17 +183,19 @@ def verify_city(folder, city, start, total, raw, days=DAYS):
     ), f"{city}: unexpected map scale or origin")
     services = data["types"]
     check_services(city, services)
-    expected = source_counts(city) if raw else None
+    expected, expected_times = source_counts(city) if raw else (None, None)
     statuses = [0, 0, 0]
     mapped = 0
     used = set()
     areas = Counter()
+    measured = 0
     for offset, day in enumerate(data["days"]):
         stamp = (start + timedelta(days=offset)).isoformat()
         context = f"{city} {stamp}"
         require(type(day) is list and day and len(day) % 6 == 0
                 and all(type(v) is int for v in day), f"{context}: malformed daily counts")
         previous = None
+        closed_services = Counter()
         districts = data["districts"][offset] if city == "elpaso" else None
         if districts is not None:
             require(len(districts)*6 == len(day) and all(type(v) is int and 0<=v<=8 for v in districts),
@@ -176,6 +210,7 @@ def verify_city(folder, city, start, total, raw, days=DAYS):
             previous = key
             require(0 <= service < len(services), f"{context}: invalid service index")
             used.add(service)
+            closed_services[service] += counts[0]
             require(min(counts) >= 0 and sum(counts) > 0, f"{context}: invalid counts")
             if (x, y) != (-1, -1):
                 require(0 <= x < width and 0 <= y < height, f"{context}: invalid grid position")
@@ -188,6 +223,29 @@ def verify_city(folder, city, start, total, raw, days=DAYS):
                     require(expected[key] >= 0, f"{context}: raw status count mismatch")
                     if not expected[key]:
                         del expected[key]
+        if city in TIMED:
+            times = data["durations"][offset]
+            require(type(times) is list and len(times) % 3 == 0 and all(type(v) is int for v in times),
+                    f"{context}: malformed durations")
+            previous = None
+            for i in range(0, len(times), 3):
+                service, bucket, cases = times[i:i+3]
+                key = (service, bucket)
+                require(previous is None or previous < key, f"{context}: duplicate duration bucket")
+                previous = key
+                require(0 <= service < len(services) and -1 <= bucket <= 111 and cases > 0,
+                        f"{context}: invalid duration count")
+                closed_services[service] -= cases
+                if bucket != -1:
+                    measured += cases
+                if raw:
+                    key = stamp, services[service][0], bucket
+                    require(expected_times.pop(key, 0) == cases, f"{context}: duration differs from source")
+            require(not any(closed_services.values()), f"{context}: durations do not reconcile to closures")
+    require(not expected_times, f"{city}: missing source durations")
+    if city in TIMED:
+        require(measured > 0, f"{city}: no valid closure times")
+        print(f"{city}: {measured:,} of {statuses[0]:,} closed cases timed")
     require(not expected, f"{city}: raw rows missing from public data")
     require(len(used) == len(services), f"{city}: unused services")
     require(sum(statuses) == data["count"] == total, f"{city}: totals disagree")

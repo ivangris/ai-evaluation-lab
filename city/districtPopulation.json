@@ -1,0 +1,16 @@
+{
+  "source": "https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/Tracts_Blocks/MapServer/2",
+  "year": 2020,
+  "countyBlocks": 9995,
+  "boundarySHA256": "145dc7ad62c0f6fbe1fbff9eb6cf1c8720fbb7fe19fed2dd960ead1912ded07e",
+  "population": {
+    "1": 80535,
+    "2": 85168,
+    "3": 86971,
+    "4": 88107,
+    "5": 80174,
+    "6": 88540,
+    "7": 88255,
+    "8": 80995
+  }
+}

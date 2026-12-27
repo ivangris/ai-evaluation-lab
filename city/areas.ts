@@ -100,6 +100,7 @@ export function districtStats(info: Analysis, choice?: number) {
     .filter((t) => t.here >= 5 && t.gap > 0 && compare[1].all)
     .sort((x, y) => y.gap - x.gap)[0]
   return {
+    citywide: info.actual,
     counts,
     selected,
     local,

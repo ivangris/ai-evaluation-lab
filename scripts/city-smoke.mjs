@@ -469,6 +469,7 @@ async function coverage(page) {
   await button(page, 'Comparison city, Washington, DC').click()
   await button(page, /^Houston/).click()
   await button(page, 'Per 10,000 residents').click()
+  await page.getByRole('heading', { name: 'Service timelines' }).waitFor()
   await page.getByRole('heading', { name: 'Requests per 10k' }).waitFor()
   assert.equal(new URL(page.url()).searchParams.get('unit'), 'per10k')
   const last = manifest.end > '2026-12-31' ? '2026-12-31' : manifest.end
@@ -505,10 +506,104 @@ async function coverage(page) {
   await page.locator('footer').waitFor()
 }
 
+async function deepDive(page) {
+  const params = () => new URL(page.url()).searchParams
+  const heading = (name) => page.getByRole('heading', { name, exact: true })
+  await page.goto(site + '?city=elpaso#map')
+  await control(page, 'Map layer').selectOption('Hotspots')
+  await control(page, 'Hotspot history').selectOption('2026')
+  await control(page, 'Hotspot service').selectOption('Noise Complaint')
+  await control(page, 'Hotspot district').selectOption('5')
+  await control(page, 'Minimum active months').selectOption('6')
+  await control(page, 'Rank locations').selectOption('total')
+  await page.locator('button.hot-row').first().click()
+  const cell = params().get('cell')
+  assert.ok(cell)
+  const bars = page.locator('.hot-bars button')
+  await bars.nth(5).click()
+  assert.equal(params().get('month'), '2026-06')
+  await button(page, 'Next month').click()
+  assert.equal(params().get('month'), '2026-07')
+  await button(page, 'Previous month').click()
+  const url = page.url()
+  await page.reload()
+  await page
+    .locator('.spot-meta')
+    .filter({ hasText: 'Cell ' + cell + ' ' })
+    .waitFor()
+  assert.equal(await bars.nth(5).getAttribute('aria-pressed'), 'true')
+  assert.equal(page.url(), url)
+  await button(page, 'Zoom to cell').click()
+  await button(page, 'Recenter map').click()
+  const pending = page.waitForEvent('download')
+  await button(page, 'Export CSV').click()
+  const rows = parse(readFileSync(await (await pending).path()), { columns: true, bom: true })
+  const selected = rows.filter((r) => r['Selected cell'] === 'true')
+  assert.equal(selected.length, 12)
+  const daily = await page
+    .locator('.day-counts>div a')
+    .evaluateAll((nodes) => nodes.map((n) => Number(n.ariaLabel.split(' · ').pop().split(' ')[0])))
+  assert.equal(daily.length, 30)
+  assert.equal(
+    daily.reduce((a, b) => a + b),
+    Number(selected[5]['Monthly reports']),
+  )
+  assert.equal(selected[5]['Grid cell'], cell)
+  assert.equal(selected[5]['District filter'], '5')
+  await button(page, 'Play timeline').click()
+  await page.waitForFunction(() => location.search.includes('month=2026-07'))
+  await button(page, 'Pause timeline').click()
+  await bars.nth(5).click()
+  await page.locator('.day-counts>div a').nth(14).click()
+  await heading('District 5').waitFor()
+  assert.equal(params().get('on'), '2026-06-15')
+  await button(page, 'Closed share').click()
+  assert.equal(await page.locator('.eq-item').count(), 8)
+  await button(page, /Show District 2 on map/).click()
+  await heading('District 2').waitFor()
+  await button(page, 'Per 10,000').click()
+  await page.getByRole('link', { name: 'District hotspots' }).click()
+  await control(page, 'Hotspot district').waitFor()
+  assert.equal(params().get('zone'), '2')
+  await page.goto(site + '?city=elpaso&on=2026-01-01&until=2026-12-01#insights')
+  await heading('Age of open requests').waitFor()
+  await page.locator('button.time-band').last().click()
+  assert.equal(params().get('status'), 'open')
+  await button(page, 'Clear all').click()
+  await button(page, 'Weather sensitivity for Pothole').click()
+  const threshold = control(page, 'Minimum daily precipitation')
+  await threshold.selectOption('0.25')
+  await threshold.selectOption('0.1')
+  await page.locator('.lag-chart button').nth(3).click()
+  await page.locator('button.lag-event').first().click()
+  await heading('Daily comparison').waitFor()
+  assert.equal(params().get('service'), 'Pothole')
+  assert.match(params().get('vs'), /^\d{4}-\d\d-\d\d$/)
+  for (const id of ['austin', 'dc', 'sf', 'houston']) {
+    await page.goto(site + '?city=' + id + '#hotspots')
+    await page.locator('.spot-detail').waitFor()
+    await button(page, 'Play timeline').waitFor()
+    await navigate(page, 'Insights')
+    await heading('Time to close').waitFor()
+    await button(page.locator('#timing'), 'Open').click()
+    await heading('Age of open requests').waitFor()
+    await control(page, 'Minimum daily precipitation').waitFor()
+  }
+  await page.goto(site)
+  await page.locator('footer').waitFor()
+}
+
 async function responsive(page) {
   for (const width of [320, 390, 810, 1024, 1366]) {
     await page.setViewportSize({ width, height: 850 })
-    for (const name of ['Overview', 'Insights', 'Districts', 'Map explorer', 'Compare cities']) {
+    for (const name of [
+      'Overview',
+      'Insights',
+      'Districts',
+      'Hotspots',
+      'Map explorer',
+      'Compare cities',
+    ]) {
       await navigate(page, name)
       await page.evaluate(async () => {
         await document.fonts.ready
@@ -540,11 +635,12 @@ try {
   await directLink(page)
   await insights(page)
   await coverage(page)
+  await deepDive(page)
   await responsive(page)
   assert.deepEqual(feeds, new Set(['dc', 'elpaso', 'austin', 'sf']))
   assert.deepEqual(failures, [])
   console.log(
-    'City dashboard passed. Verified five cities, assigned districts, population rates, 2026, filters, maps, comparisons, export, highlights, history, context, deep links and five tabs at five viewport sizes.',
+    'City dashboard passed. Verified five cities, assigned districts, population rates, 2026, filters, maps, comparisons, export, highlights, history, context, deep links hotspot playback, daily links, district rates, rainfall comparisons, closure intervals, open ages and six tabs at five viewport sizes.',
   )
 } finally {
   await browser.close()

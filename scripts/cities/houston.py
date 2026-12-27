@@ -22,7 +22,7 @@ SOURCE = ("https://hfdapp.houstontx.gov/311/"
           "311-CRIS-Public-Data-Extract-D365-YTD-compressed-{year}.txt?nocache=true")
 CACHE = Path(__file__).resolve().parents[2] / "output"
 FIELDS = (b"365 Case Number", b"Latitude", b"Longitude", b"Created Date Local",
-          b"Incident Case Type", b"State Code Name")
+          b"Incident Case Type", b"State Code Name", b"Closed Date")
 STATES = {b"Active": "open", b"Resolved": "closed", b"Cancelled": "other"}
 DAY = timedelta(days=1)
 
@@ -32,6 +32,19 @@ def _point(lat, lon):
         return None, None
     y, x = float(lat), float(lon)
     return (y, x) if math.isfinite(y) and math.isfinite(x) else (None, None)
+
+
+def _duration(created, closed):
+    # Closed Date has no UTC suffix. Compare local clocks, as for Socrata.
+    if not closed:
+        return None
+    try:
+        start = datetime.fromisoformat(created.decode("ascii"))
+        finish = datetime.fromisoformat(closed.decode("ascii"))
+        elapsed = (finish-start).total_seconds()
+    except (ValueError, TypeError):
+        return None
+    return elapsed/3600 if elapsed >= 0 else None
 
 
 def _parse(stream, year, size):
@@ -49,33 +62,36 @@ def _parse(stream, year, size):
             header = row
             indexes = [header.index(name) for name in FIELDS]
             continue
-        if header is None and len(row) == 1:
+        if row == [b""] or (header is None and len(row) == 1):
             continue
         if not header or len(row) != len(header):
             raise ValueError("Houston 311 export is malformed")
-        key, lat, lon, timestamp, label, state = (row[i] for i in indexes)
+        key, lat, lon, timestamp, label, state, closed = (row[i] for i in indexes)
         day = date.fromisoformat(timestamp[:10].decode("ascii"))
         if not key or day.year != year:
             raise ValueError("Houston 311 case missing key or outside export year")
         point = _point(lat, lon)
         service = label.decode("utf-8").strip() or "Unspecified"
         status = STATES.get(state, "other")
+        hours = _duration(timestamp, closed) if status == "closed" else None
         if key in cases:
             # No guaranteed sort order or update time for same-ID records.
             # Avoid assigning an arbitrary location or closure when they disagree.
-            prev_day, prev_service, prev_point, prev_status = cases[key]
+            prev_day, prev_service, prev_point, prev_status, prev_hours = cases[key]
             if (prev_day, prev_service) != (day, service):
                 raise ValueError("Houston 311 case has conflicting creation dates or services")
             if point != prev_point:
                 point = (None, None)
             if prev_status != status:
                 status = "other"
-        cases[key] = (day, service, point, status)
+            if prev_hours != hours or status != "closed":
+                hours = None
+        cases[key] = (day, service, point, status, hours)
     if received != size or not cases:
         raise ValueError("Incomplete Houston 311 export")
     days = {}
-    for day, service, point, status in cases.values():
-        days.setdefault(day.isoformat(), []).append([service, *point, status])
+    for day, service, point, status, hours in cases.values():
+        days.setdefault(day.isoformat(), []).append([service, *point, status, hours])
     return days
 
 
@@ -94,7 +110,7 @@ def _download(year):
 def _year(year):
     # Share a short-lived reduced copy across the current and history builds.
     # Only the coarse grid aggregates produced by refresh_cities go to Pages.
-    target = CACHE / f"houston-year-v1-{year}.json.gz"
+    target = CACHE / f"houston-year-v2-{year}.json.gz"
     if target.exists() and 0 <= time.time() - target.stat().st_mtime < 3600:
         with gzip.open(target, "rt", encoding="utf-8") as file:
             return json.load(file)
@@ -129,6 +145,6 @@ def rows(city: str, start: date, end: date):
             stamp = cursor.isoformat()
             if not days.get(stamp):
                 raise ValueError(f"Houston 311 has no published records for {stamp}")
-            for service, lat, lon, status in days[stamp]:
-                yield stamp, service, lat, lon, status, None
+            for service, lat, lon, status, hours in days[stamp]:
+                yield stamp, service, lat, lon, status, hours
             cursor += DAY

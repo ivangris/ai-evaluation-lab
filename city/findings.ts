@@ -77,6 +77,13 @@ export function joinHistory(d: Dataset, h: Dataset): Dataset {
     mapped: h.mapped + d.mapped,
     types,
     days: days.concat(d.days),
+    ...(h.durations && d.durations
+      ? {
+          durations: h.durations
+            .map((day) => day.map((v, i) => (i % 3 === 0 ? index[v] : v)))
+            .concat(d.durations),
+        }
+      : {}),
     ...(h.districts && d.districts ? { districts: h.districts.concat(d.districts) } : {}),
   }
 }
