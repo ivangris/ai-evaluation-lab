@@ -1,145 +1,66 @@
-# AI Evaluation Lab
+# CityScope
 
-**How do you know when an AI system is good enough to deploy?** Start with a municipal request that describes an open hatch in a bike path. A local model scored it 30. The cutoff was 50. Inspect what that decision missed, then decide how much more human review you would accept.
+Explore public 311 service requests in Washington, DC, El Paso, Austin and San Francisco. See where reports concentrate, which services are changing and how two cities compare over the same dates.
 
-[Open the live lab](https://ivangris.github.io/ai-evaluation-lab/) · [Download the project ZIP](https://github.com/ivangris/ai-evaluation-lab/archive/refs/heads/main.zip) · [Study guide PDF](guides/AI-Evaluation-Lab-Guide.pdf) · [Editable Word guide](guides/AI-Evaluation-Lab-Guide.docx)
+[Open CityScope](https://ivangris.github.io/ai-evaluation-lab/) · [El Paso map](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso#map) · [Compare El Paso with Austin](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&against=austin#compare) · [Download source](https://github.com/ivangris/ai-evaluation-lab/archive/refs/heads/main.zip)
 
-![Interactive dashboard showing one missed urgent request in the development set](docs/dashboard.png)
+![CityScope in Washington, DC, with service totals, request density and a comparison with the previous month](docs/cityscope.png)
 
-## Pick a starting point
+## Working with a report
 
-| Goal | Where to start |
-| --- | --- |
-| Explore without installing anything | [Dashboard](https://ivangris.github.io/ai-evaluation-lab/) with recorded scores. No live model or paid API. |
-| Work with real municipal data | [DC 311 workload exercise](https://ivangris.github.io/ai-evaluation-lab/#city) and [reproducible data notes](examples/municipal/README.md). |
-| Evaluate your own model and requests | [Local tutorial](#local-tutorial). Import a CSV, review labels, run one installed Ollama model and compare with a keyword rule. |
-| Practice the math and SQL | [Independent exercises](https://ivangris.github.io/ai-evaluation-lab/#learn) and [downloadable SQLite database](https://ivangris.github.io/ai-evaluation-lab/lab.sqlite). |
-| Teach a class | Use the [student guide](guides/AI-Evaluation-Lab-Guide.pdf). Each question links to a separate solution page and back. |
+- Select a city, then a reporting period of 2–90 days. Dates are local to the reporting city. The previous period covers the same number of days immediately before it.
+- Filter by service group, individual city service or status. Open a map cell or cluster for its service breakdown. Heat intensity scales with the visible area, so use the counts to compare locations.
+- Compare any two cities. The share chart divides each interval by that city's total for the period. Service group shares show the composition of requests. Neither measure adjusts for population.
+- Copy the URL to share the selected cities, filters and rolling reporting window. Export CSV saves the currently selected report by city, date and service, with status counts and map coverage.
 
-## Five minutes in the browser
+## Data and limits
 
-1. On **Development set**, click the false negative. Read AB-016 and its reference reason. Predict what will happen before moving the threshold to 30.
-2. Select **Keyword baseline**. Which words produce false alarms? Switch to **Held-out evaluation**. The cutoff stays fixed at 50 for both methods. Reusing that set to select a better cutoff would reward chance patterns in the evaluation cases.
-3. Choose **Validation simulation**. With only 50 urgent requests in 1,000, try sending everything down the routine path by setting the slider to 100. Compare accuracy and recall.
-4. Open **DC 311**. Pick Traffic Signal Issue and try different priority codes. Watch what happens to review time. What information would you still need to decide which individual incidents require immediate attention?
+The map and reports use 180 days ending on the latest common reporting day before today. A scheduled [GitHub Actions workflow](.github/workflows/pages.yml) requests a new snapshot daily at 16:27 UTC. It verifies all four feeds, runs unit and browser tests, then deploys to Pages. A failed refresh leaves the previous deployment in place. The checked-in data is a reproducible starting snapshot. The deployed files advance independently.
 
-### What the evidence supports
+While the dashboard is visible, the separate citywide badge checks a public count endpoint at launch and every five minutes. DC and El Paso count reports created today. Austin and San Francisco show the latest day available in a six-day window. The badge excludes dashboard filters. The daily reports work even if a browser cannot reach a city service.
 
-The original benchmark contains **30 synthetic requests** with human-reviewed labels. At the predeclared cutoff, the actual local Gemma 3 4B run caught four of four urgent cases on the 12-case held-out set with no false alarms. The keyword rule missed all four and raised two false alarms. One different outcome would move recall by 25 percentage points. These small, constructed sets cannot establish deployment safety.
+Requests are published records and may include repeat reports, transfers or duplicates. All case statuses describe the selected creation dates as of the last refresh. A newly created case has less time to close. A closed record does not establish whether a problem was fixed. The number still open from a particular period excludes older open requests. A city’s publication practices and taxonomy affect these metrics.
 
-The **1,000-row simulation** is an arithmetic check. The **Washington, DC 311 snapshot** groups 440,600 source records across 124 service categories. Its administrative priorities are useful for workload analysis. They provide no independent labels for the lab's human-review decision. The public page never scores those records or uploads user data.
+| City | Public source | Interpretation |
+| --- | --- | --- |
+| Washington, DC | [Office of Unified Communications](https://catalog.data.gov/dataset/311-city-service-requests-in-2026) · [annual layers](https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/ServiceRequests/FeatureServer) | Retains reported rows including sample and test service types. Closed includes transfers marked closed. |
+| El Paso | [City of El Paso GIS, EP311](https://gis.elpasotexas.gov/accela/rest/services/311/Requests/FeatureServer/0) | Uses 11 [recognized municipal categories](scripts/cities/elpaso.py) to exclude malformed entries. Completed maps to closed. Cancelled and duplicate map to other. No completion time is provided. |
+| Austin | [Austin 311 Public Data](https://data.austintexas.gov/Utilities-and-City-Services/Austin-311-Public-Data/xwdj-i9he) | Incomplete closures count as closed. Duplicates follow the recorded disposition. |
+| San Francisco | [DataSF 311 Cases](https://data.sf.gov/City-Infrastructure/311-Cases/vw6y-z8j6) | Uses requested date and published status description. |
 
-## Local tutorial
+[Grouping rules](scripts/refresh_cities.py) assign each city service label to one of 12 broad groups. Services without a match go to Other services. A zero can reflect differences in what each agency publishes. Service labels remain available in the single-city view and CSV. CityScope publishes counts by local date, service and approximately 500 m grid cell. Addresses, names, descriptions, individual coordinates and request IDs are excluded. Missing or outlying locations remain in the report totals.
 
-### 1. Get the project
+## Run locally
 
-Use a computer with [Node.js](https://nodejs.org/en/download) 22.12+ or 24 LTS, npm and [Ollama](https://ollama.com/download). Download and extract the [ZIP](https://github.com/ivangris/ai-evaluation-lab/archive/refs/heads/main.zip). Open a terminal in the extracted folder containing `package.json`. Alternatively, use Git.
-
-```sh
-git clone https://github.com/ivangris/ai-evaluation-lab.git
-cd ai-evaluation-lab
-```
-
-On Windows, open the folder in File Explorer, type `powershell` in the address bar and press Enter. On macOS or Linux, use Terminal. Check the installations.
-
-```sh
-node --version
-npm --version
-ollama --version
-```
-
-### 2. Choose a local model
-
-Start Ollama. If you need a model, the following command downloads [Gemma 3 4B](https://ollama.com/library/gemma3:4b), which requires several gigabytes. Skip the download if you already have a suitable local model. Model weights are distributed separately under their own terms.
-
-```sh
-ollama pull gemma3:4b
-ollama list
-```
-
-The lab lists local GGUF models with completion capability. Choose a chat model that follows [Ollama's structured JSON format](https://docs.ollama.com/capabilities/structured-outputs). Cloud models and embedding-only models are excluded. The tag alone cannot guarantee the same weights as the recorded benchmark. Compare the digest in your saved run.
-
-### 3. Launch the app
+Install Node.js 22.19+ or 24 LTS. The included snapshot and maps need no credentials.
 
 ```sh
 npm ci
-npm run lab
+npm run dev
 ```
 
-Open [the local workspace](http://127.0.0.1:4175/) and leave that terminal open. On later visits, run just `npm run lab`. Initial packages and model downloads require internet access. The app runs without a cloud account, Python or a paid inference service.
+Open the loopback address printed by Vite. Use `npm run build` and `npm run preview` for the production dashboard. A static host can serve the contents of `output/city/` from a subdirectory. For local development, a browser may restrict the separate live count. The bundled reports are independent of it.
 
-### 4. Review the data
-
-To try the complete process, choose **Alder Bay** and review its 30 examples. For an annotation exercise, choose **DC 311 categories** and assess the 24 blank service descriptions. Their limited context is deliberate. Set aside ambiguous rows in a separate CSV if you cannot defend a label.
-
-For your own municipal service requests, choose **Import CSV**. Use de-identified data you may process. Save as UTF-8, with a header and both splits. This two-row illustration only tests import.
-
-```csv
-id,text,split,urgent,rationale
-D01,"A bench needs repainting, please schedule it.",dev,0,Cosmetic repair
-T01,"Water is pouring into an occupied classroom.",test,,
-```
-
-| Field | Meaning |
-| --- | --- |
-| `id` | Unique, nonempty ID up to 128 characters. Use opaque codes. |
-| `text` | Distinct request text, 1–12,000 characters. Quote commas and line breaks. |
-| `split` | `dev` for exploration or `test` for held-out evaluation. Keep related incidents together and separate near duplicates. |
-| `urgent` | Optional. Use 1 for urgent human review, 0 for routine or leave blank to label in the app. |
-| `rationale` | Optional reason for the decision, up to 4,000 characters. |
-
-Use 2–10,000 rows, up to 10 MB. Only the listed columns are accepted. Exclude names, phone numbers, exact addresses, downstream outcomes and internal identifiers. The app rejects repeated normalized texts, but only you can identify paraphrases or linked incidents. Include both outcomes in each split when possible.
-
-Review each page against the [labeling policy](docs/LABELING.md). Correct labels and reasons, then use **Save labels CSV** to keep a copy before scoring. Formula-like values receive a protective leading apostrophe on CSV export. Use JSON to preserve the original scored values.
-
-### 5. Approve and compare
-
-Select one installed model, confirm your review and click **Run evaluation**. Each call uses only one request text and the fixed instructions. Labels, reasons, split and ID stay outside the model input. The local service checks the model digest, uses the same keyword policy as the public benchmark and rejects malformed answers. If interrupted, resume in the same tab. Changing the model requires discarding the partial run.
-
-Inspect both approaches. Only the development slider is adjustable. The test view stays at 50. If you used test errors to revise a rule, obtain an untouched test set before reporting a new result.
-
-### 6. Save and verify
-
-**Current CSV** exports the displayed split, approach and cutoff. **Save full run** downloads `evaluation.local.json` with separate requests, labels, timestamped model details, scores and four original summaries at 50. These files can contain sensitive data. Keep them outside your checkout. Refreshing or closing the tab clears the session. Press Ctrl+C in the terminal when finished.
-
-Optional verification uses Python 3.11+ with SQLite. Replace the path with your actual download path. On platforms that use `python3`, substitute that command.
+Python 3.11+ with system time zone data is needed to refresh or verify. If the system has no IANA database, install it with `python -m pip install tzdata`. The refresh replaces the bundled data with the latest common period. Skip it to verify the original snapshot.
 
 ```sh
-python scripts/check_local.py "path/to/evaluation.local.json"
-```
-
-The checker independently rebuilds both methods on both splits in SQLite and exits with an error on a mismatch. It prints counts and rates without request text.
-
-### Troubleshooting
-
-| Symptom | Check |
-| --- | --- |
-| Empty model list | Start Ollama, run `ollama list`, then use **Refresh**. On a headless machine start `ollama serve` in another terminal if the service is stopped. The lab uses Ollama on loopback port 11434. |
-| Model response rejected | Use a compatible local chat model. A model that uses the 64-token output budget for reasoning may fail this short schema. Invalid scores remain unscored. |
-| Cannot start the lab | Make sure the terminal is in the project root and port 4175 is free. Open the exact loopback address printed by the app. |
-| PowerShell blocks npm scripts | Use `npm.cmd ci` and `npm.cmd run lab` in the same folder. |
-| Missing SQLite file | Run `npm run verify:sql` to regenerate the download, or use the public link above. |
-
-## Reproduce the public build
-
-The original experiment is frozen. Local experiments never overwrite it. No model is needed for the checks below. Use Python 3.11+ with SQLite serialization and a `python` command on PATH in addition to Node.js.
-
-```sh
-npm ci
+npm run refresh
 npm run verify
 npx playwright install chromium
 npm run smoke
 npm run stage:pages
 ```
 
-The suite checks imports, approval, score validation, loopback access, zero denominators and the original recorded counts. The [independent verifier](scripts/verify_sql.py) compares four cells and five rates across 206 recorded and simulated configurations. These checks reuse cases. They do not represent new performance trials. The browser tests exercise the public build offline and the local build with simulated model responses.
+The [offline validator](scripts/check_city_data.py) checks dates, coordinates, status totals, source labels and privacy restrictions. [Browser tests](scripts/city-smoke.mjs) use controlled count responses and the actual local report bundles. The release also verifies the archived project.
 
-- `dist/index.html` is the standalone public dashboard. Save it and open it directly in a browser.
-- `local-dist/` is the separate local interface. Only the loopback server in [scripts/local-lab.mjs](scripts/local-lab.mjs) talks to Ollama.
-- `output/pages/` contains only the dashboard, public learning guide in both formats and public SQLite database. [GitHub Actions](.github/workflows/pages.yml) runs checks before deploying main to Pages.
+## Map and source credits
 
-[Technical report](docs/TECHNICAL.md) · [Review sheet](docs/REVIEW.md) · [Approved input fingerprints](data/approval.json) · [Recorded scores](data/recordings.json) · [Recording protocol](docs/WORKFLOW.md) · [Backlog](docs/BACKLOG.md)
+© District of Columbia, Office of Unified Communications, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). City data has been grouped, spatially aggregated and reformatted. El Paso, Austin and San Francisco data remain subject to their respective providers' terms. No endorsement is implied.
 
-## Attribution
+Street, park, water and label layers © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), extracted from the [Protomaps basemap](https://docs.protomaps.com/basemaps/downloads) of December 26, 2026. The map extracts are shared under the ODbL, separate from the application code. To regenerate them, pass a current [planet build URL](https://maps.protomaps.com/builds) to `node scripts/basemaps.mjs URL`. Map assets are self-hosted and refresh separately from requests.
 
-Lab code and original materials © 2026 Ivan Gris, [MIT](LICENSE). The [DC 311 data](https://catalog.data.gov/dataset/311-city-service-requests-in-2025) is from the District of Columbia Office of Unified Communications. The lab groups and samples it under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [source, changes and reproduction instructions](examples/municipal/README.md). No endorsement is implied.
+CityScope code and original materials © 2026 Ivan Gris, [MIT](LICENSE). [Third-party notices](https://ivangris.github.io/ai-evaluation-lab/notices.txt).
+
+## Separate archive
+
+[AI Evaluation Lab](https://ivangris.github.io/ai-evaluation-lab/lab/) · [Original project, documentation and local model setup](LAB.md)
