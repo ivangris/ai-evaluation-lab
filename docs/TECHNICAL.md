@@ -63,7 +63,7 @@ The validation rows have no municipal narrative. A rank transformation within ea
 
 ## SQL lab
 
-Open [lab.sqlite](https://ivangris.github.io/ai-evaluation-lab/lab.sqlite) in a SQLite client or run `npm run verify:sql` to generate it locally for the Python example below. Try writing your own recall query first. Take only the 50 actual urgent simulation cases and count scores of 50 or higher. Then reproduce the full matrix and find the missed development request.
+Open [lab.sqlite](https://cityscope.ivangris.com/lab.sqlite) in a SQLite client or run `npm run verify:sql` to generate it locally for the Python example below. Try writing your own recall query first. Take only the 50 actual urgent simulation cases and count scores of 50 or higher. Then reproduce the full matrix and find the missed development request.
 
 <details>
 <summary>Show the SQL walkthrough</summary>

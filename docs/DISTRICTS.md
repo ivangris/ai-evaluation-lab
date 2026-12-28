@@ -1,6 +1,6 @@
 # El Paso district comparisons
 
-[Open the district map](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso#districts)
+[Open the district map](https://cityscope.ivangris.com/?city=elpaso#districts)
 
 ## Geography and resident estimates
 

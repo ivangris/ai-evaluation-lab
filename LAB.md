@@ -2,7 +2,7 @@
 
 **How do you know when an AI system is good enough to deploy?** Start with a municipal request that describes an open hatch in a bike path. A local model scored it 30. The cutoff was 50. Inspect what that decision missed, then decide how much more human review you would accept.
 
-[Open the live lab](https://ivangris.github.io/ai-evaluation-lab/lab/) · [Download the project ZIP](https://github.com/ivangris/ai-evaluation-lab/archive/refs/heads/main.zip) · [Study guide PDF](guides/AI-Evaluation-Lab-Guide.pdf) · [Editable Word guide](guides/AI-Evaluation-Lab-Guide.docx)
+[Open the live lab](https://cityscope.ivangris.com/lab/) · [Download the project ZIP](https://github.com/ivangris/ai-evaluation-lab/archive/refs/heads/main.zip) · [Study guide PDF](guides/AI-Evaluation-Lab-Guide.pdf) · [Editable Word guide](guides/AI-Evaluation-Lab-Guide.docx)
 
 ![Interactive dashboard showing one missed urgent request in the development set](docs/dashboard.png)
 
@@ -10,10 +10,10 @@
 
 | Goal | Where to start |
 | --- | --- |
-| Explore without installing anything | [Dashboard](https://ivangris.github.io/ai-evaluation-lab/lab/) with recorded scores. No live model or paid API. |
-| Work with real municipal data | [DC 311 workload exercise](https://ivangris.github.io/ai-evaluation-lab/lab/#city) and [reproducible data notes](examples/municipal/README.md). |
+| Explore without installing anything | [Dashboard](https://cityscope.ivangris.com/lab/) with recorded scores. No live model or paid API. |
+| Work with real municipal data | [DC 311 workload exercise](https://cityscope.ivangris.com/lab/#city) and [reproducible data notes](examples/municipal/README.md). |
 | Evaluate your own model and requests | [Local tutorial](#local-tutorial). Import a CSV, review labels, run one installed Ollama model and compare with a keyword rule. |
-| Practice the math and SQL | [Independent exercises](https://ivangris.github.io/ai-evaluation-lab/lab/#learn) and [downloadable SQLite database](https://ivangris.github.io/ai-evaluation-lab/lab.sqlite). |
+| Practice the math and SQL | [Independent exercises](https://cityscope.ivangris.com/lab/#learn) and [downloadable SQLite database](https://cityscope.ivangris.com/lab.sqlite). |
 | Teach a class | Use the [student guide](guides/AI-Evaluation-Lab-Guide.pdf). Each question links to a separate solution page and back. |
 
 ## Five minutes in the browser

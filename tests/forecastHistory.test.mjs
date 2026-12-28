@@ -184,15 +184,17 @@ test('CI bootstrap only accepts a fresh single-issue seed and an explicit 404', 
   const seed = publish(first)
   const next = publish('2026-07-02', seed)
   const now = time('2026-07-02')
-  const response = (status, value) => async (url) => {
-    assert.equal(new URL(url).origin, 'https://ivangris.github.io')
+  const response = (status, value, asOf = now) => async (url, options) => {
+    assert.equal(url, 'https://cityscope.ivangris.com/context/predictions.json?asof=' + asOf)
+    assert.equal(options.redirect, 'error')
     return new Response(JSON.stringify(value), { status })
   }
   assert.deepEqual(await readPublished(seed, false, response(200, next), now), next)
   assert.deepEqual(await readPublished(seed, true, response(404), now), seed)
   await assert.rejects(readPublished(seed, false, response(404), now))
   await assert.rejects(readPublished(next, true, response(404), now))
-  await assert.rejects(readPublished(seed, true, response(404), time('2026-07-04')))
+  const expired = time('2026-07-04')
+  await assert.rejects(readPublished(seed, true, response(404, undefined, expired), expired), /Expired bootstrap seed/)
   await assert.rejects(readPublished(seed, true, response(503), now))
   await assert.rejects(readPublished(seed, true, response(200, { schema: 2 }), now))
 })

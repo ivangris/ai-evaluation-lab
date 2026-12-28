@@ -12,7 +12,7 @@ import { localDate, nextWeek } from '../city/projections.ts'
 
 const root = new URL('../city/public/', import.meta.url)
 const file = new URL('context/predictions.json', root)
-const published = 'https://ivangris.github.io/ai-evaluation-lab/context/predictions.json'
+const published = 'https://cityscope.ivangris.com/context/predictions.json'
 export const version = 'weekday-8w-v1'
 const maximumAge = 36 * 3600000
 const bytesLimit = 64 * 1024 * 1024

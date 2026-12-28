@@ -32,7 +32,7 @@ type Model = { name: string; digest: string }
 type Run = ReturnType<typeof snapshot>
 type Scored = { id: string; score: number; baseline: number }
 const repo = 'https://github.com/ivangris/ai-evaluation-lab'
-const site = 'https://ivangris.github.io/ai-evaluation-lab/'
+const site = 'https://cityscope.ivangris.com/'
 const pageSize = 8
 const top = () => window.scrollTo(0, 0)
 

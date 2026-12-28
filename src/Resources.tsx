@@ -16,7 +16,7 @@ import exercise from '../examples/municipal/requests.csv?raw'
 import aggregate from '../examples/municipal/priorities.csv?raw'
 import { fmt, download } from './data'
 export const repo = 'https://github.com/ivangris/ai-evaluation-lab'
-const site = 'https://ivangris.github.io/ai-evaluation-lab'
+const site = 'https://cityscope.ivangris.com'
 export const guide = site + '/guides/AI-Evaluation-Lab-Guide.pdf'
 const categories = [...new Set(grouped.map((row) => row.category))].sort()
 const priorities = ['Emergency', 'Urgent', 'High', 'Medium', 'Standard', '']
