@@ -14,6 +14,29 @@ export function canPlan(s: Summary) {
   )
 }
 
+// Rank field services by the same mapped open records that can become visit stops.
+// Keep the reporting dates and group, allowing a switch from the current service.
+export function fieldOptions(s: Summary) {
+  if (s.prior || !['open', 'total'].includes(s.f.status)) return []
+  const { d, f } = s
+  const options = d.types.map(([name, group]) =>
+    fieldService.test(name) && (!f.group || f.group === group) ? { name, open: 0, mapped: 0 } : null,
+  )
+  for (let i = f.start; i <= f.end; i++) {
+    const rows = d.days[i] || []
+    for (let k = 0; k < rows.length; k += 6) {
+      const item = options[rows[k]]
+      if (!item) continue
+      item.open += rows[k + 4]
+      if (rows[k + 1] >= 0) item.mapped += rows[k + 4]
+    }
+  }
+  return options
+    .filter((item) => item !== null)
+    .filter((item) => item.mapped > 0)
+    .sort((a, b) => b.mapped - a.mapped || a.name.localeCompare(b.name))
+}
+
 function miles(a: Stop, b: Stop) {
   const rad = Math.PI / 180
   const h =

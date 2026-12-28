@@ -1,0 +1,86 @@
+{
+  "source": "U.S. Energy Information Administration",
+  "url": "https://www.eia.gov/petroleum/gasdiesel/",
+  "cities": {
+    "elpaso": {
+      "gasoline": {
+        "area": "Texas",
+        "date": "2026-12-21",
+        "price": 2.887,
+        "checked": "2026-12-28T05:55:35+00:00",
+        "cached": false
+      },
+      "diesel": {
+        "area": "Gulf Coast (PADD 3)",
+        "date": "2026-12-21",
+        "price": 4.438,
+        "checked": "2026-12-28T05:55:35+00:00",
+        "cached": false
+      }
+    },
+    "austin": {
+      "gasoline": {
+        "area": "Texas",
+        "date": "2026-12-21",
+        "price": 2.887,
+        "checked": "2026-12-28T05:55:35+00:00",
+        "cached": false
+      },
+      "diesel": {
+        "area": "Gulf Coast (PADD 3)",
+        "date": "2026-12-21",
+        "price": 4.438,
+        "checked": "2026-12-28T05:55:35+00:00",
+        "cached": false
+      }
+    },
+    "houston": {
+      "gasoline": {
+        "area": "Houston",
+        "date": "2026-12-21",
+        "price": 2.873,
+        "checked": "2026-12-28T05:55:35+00:00",
+        "cached": false
+      },
+      "diesel": {
+        "area": "Gulf Coast (PADD 3)",
+        "date": "2026-12-21",
+        "price": 4.438,
+        "checked": "2026-12-28T05:55:35+00:00",
+        "cached": false
+      }
+    },
+    "sf": {
+      "gasoline": {
+        "area": "San Francisco",
+        "date": "2026-12-21",
+        "price": 5.069,
+        "checked": "2026-12-28T05:55:35+00:00",
+        "cached": false
+      },
+      "diesel": {
+        "area": "California",
+        "date": "2026-12-21",
+        "price": 6.293,
+        "checked": "2026-12-28T05:55:35+00:00",
+        "cached": false
+      }
+    },
+    "dc": {
+      "gasoline": {
+        "area": "Central Atlantic (PADD 1B)",
+        "date": "2026-12-21",
+        "price": 3.518,
+        "checked": "2026-12-28T05:55:35+00:00",
+        "cached": false
+      },
+      "diesel": {
+        "area": "Central Atlantic (PADD 1B)",
+        "date": "2026-12-21",
+        "price": 5.469,
+        "checked": "2026-12-28T05:55:35+00:00",
+        "cached": false
+      }
+    }
+  }
+}

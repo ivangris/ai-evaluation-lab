@@ -1,0 +1,114 @@
+button.launch-field {
+  color: white;
+  background: var(--accent);
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 9px 12px;
+  min-height: 36px;
+  gap: 7px;
+}
+button.launch-field:hover:not(:disabled) {
+  color: white;
+  background: #5032d0;
+}
+.services:not(.compact) .launch-field {
+  margin-right: auto;
+}
+.services.compact .launch-field {
+  flex: 1 0 100%;
+  order: 3;
+}
+.field-launch-top {
+  margin-bottom: var(--gap);
+}
+.field-launch-top + .chips {
+  margin-top: 0;
+}
+.field-launch-top .launch-field {
+  width: 100%;
+  min-height: 42px;
+  font-size: 13px;
+}
+.field-launcher > .visit-panel {
+  border: 0;
+  box-shadow: none;
+}
+.launch-header,
+.launch-header h2,
+.launch-header label,
+.launch-empty {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.launch-header {
+  padding: 16px var(--pad);
+  gap: 10px 20px;
+  flex-wrap: wrap;
+}
+.launch-header h2 {
+  letter-spacing: -0.035em;
+}
+.launch-header h2 svg {
+  color: var(--accent);
+}
+.launch-header label,
+.launch-header > span,
+.launch-empty {
+  color: #536179;
+  font-size: 12px;
+}
+.launch-header label {
+  max-width: 100%;
+  font-weight: 610;
+}
+.launch-header select {
+  width: min(350px, 39vw);
+  max-width: 100%;
+  padding: 8px 11px;
+  font-size: 13px;
+  border: 1px solid #d8d3f5;
+  border-radius: 8px;
+  text-overflow: ellipsis;
+  color: #5036c5;
+  background: #f7f6ff;
+  cursor: pointer;
+}
+.launch-header .launch-close {
+  margin-left: auto;
+  flex: none;
+}
+.launch-empty {
+  flex-wrap: wrap;
+  padding: 0 var(--pad) var(--pad);
+}
+.launch-empty p {
+  font-size: 13px;
+  line-height: 1.55;
+}
+@container (max-width: 920px) {
+  .launch-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 34px;
+    gap: 8px 10px;
+  }
+  .launch-header label,
+  .launch-header > span {
+    grid-column: 1/-1;
+  }
+  .launch-header select {
+    width: min(420px, 100%);
+    min-width: 0;
+  }
+  .launch-header .launch-close {
+    grid-area: 1/2;
+  }
+}
+@container (max-width: 465px) {
+  .launch-header label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+}

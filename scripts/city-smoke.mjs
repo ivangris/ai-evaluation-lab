@@ -664,10 +664,85 @@ async function checkForecastResults(page) {
   await page.unroute(url)
 }
 
+async function entireRoute(page) {
+  const panel = page.getByRole('region', { name: 'Field visits' })
+  const choice = control(panel, 'Field service')
+  const totals = page.locator('.all-plan .drive-metrics')
+  await button(panel, 'All open stops').click()
+  await panel.locator('.fuel-strip').waitFor()
+  assert.equal(new URL(page.url()).searchParams.get('plan'), 'all')
+  await page.reload()
+  await panel.locator('.fuel-strip').waitFor()
+  assert.equal(await choice.inputValue(), 'Pothole')
+  const mpg = panel.getByLabel('Assumed MPG')
+  const price = panel.getByLabel('Price per gallon')
+  await mpg.fill('20')
+  await price.fill('4')
+  const verifyExport = async () => {
+    const pending = page.waitForEvent('download')
+    await button(panel, 'Export all stops CSV').click()
+    const file = await pending
+    const rows = parse(readFileSync(await file.path()), { columns: true, bom: true })
+    const planned = rows.filter((r) => r.Order === 'Planned'),
+      baseline = rows.filter((r) => r.Order === 'Most reports first')
+    assert.equal(planned.length, baseline.length)
+    assert.equal(planned[0].Cell, baseline[0].Cell)
+    assert.equal(new Set(planned.map((r) => r.Cell)).size, planned.length)
+    assert.ok(planned.length > 8)
+    const miles = +baseline.at(-1)['Total miles'] - +planned.at(-1)['Total miles']
+    assert.ok(miles >= 0)
+    if (planned[0].Network.startsWith('OSM')) {
+      assert.ok(Math.abs(miles / 20 - Number(planned.at(-1)['Estimated US gallons saved'])) < 0.0001)
+      assert.ok(Math.abs((miles / 20) * 4 - Number(planned.at(-1)['Estimated fuel USD saved'])) < 0.0002)
+    }
+    return rows
+      .filter((r) => r.Order !== 'Most reports first')
+      .reduce((sum, r) => sum + Number(r['Open reports']), 0)
+  }
+  const source = JSON.parse(gunzipSync(readFileSync(root + 'data/elpaso.bin')))
+  const countOpen = (data, window) => {
+    const idx = data.types.findIndex(([name]) => name === 'Pothole')
+    let count = 0
+    for (const row of data.days.slice(-window))
+      for (let i = 0; i < row.length; i += 6) if (row[i] === idx) count += row[i + 4]
+    return count
+  }
+  assert.equal(await verifyExport(), countOpen(source, 30))
+  await totals.locator('button').first().click()
+  await button(panel, 'Next').click()
+  await panel.getByText('Stops 9–16').waitFor()
+  await button(panel, 'Full map').click()
+  await control(panel, 'Open request dates').selectOption('all')
+  await panel.locator('.fuel-strip').waitFor()
+  const archived = JSON.parse(gunzipSync(readFileSync(root + 'context/elpaso.bin')))
+  await price.fill('4')
+  assert.equal(await verifyExport(), countOpen(source, 180) + countOpen(archived, archived.days.length))
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 890 })
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+    assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= width)
+  }
+  await page.setViewportSize({ width: 1366, height: 900 })
+  await control(panel, 'Route network').selectOption('grid')
+  await panel.getByText(/Straight-line distances/).waitFor()
+  assert.equal(await panel.locator('.fuel-strip').count(), 0)
+  await choice.selectOption('Traffic Signal')
+  assert.equal(new URL(page.url()).searchParams.get('plan'), 'all')
+  assert.equal(new URL(page.url()).searchParams.get('service'), 'Traffic Signal')
+  await choice.selectOption('Pothole')
+  await button(panel, 'Close planner').click()
+  assert.equal(new URL(page.url()).searchParams.has('plan'), false)
+}
+
 async function planning(page) {
   const params = () => new URL(page.url()).searchParams
   await page.clock.setFixedTime(new Date(manifest.checked))
   await page.goto(site + '?city=elpaso#overview')
+  await button(page, 'Plan field visits').click()
+  await control(page, 'Field service').waitFor()
+  await page.goBack()
   await page.getByRole('link', { name: 'Plan ahead', exact: true }).click()
   const bars = page.locator('.week-bars button')
   await bars.first().waitFor()
@@ -697,6 +772,7 @@ async function planning(page) {
   const csv = readFileSync(await (await download).path())
   assert.ok(parse(csv, { columns: true, bom: true }).length >= 1)
   await testRoads(page)
+  await entireRoute(page)
   await page.getByPlaceholder('Search services').fill('traffic signal')
   await page.locator('button.service').filter({ hasText: 'Traffic Signal' }).first().click()
   assert.equal(params().get('service'), 'Traffic Signal')
@@ -764,7 +840,7 @@ try {
   assert.deepEqual(feeds, new Set(['dc', 'elpaso', 'austin', 'sf']))
   assert.deepEqual(failures, [])
   console.log(
-    'City dashboard passed. Verified five cities, assigned districts, population rates, 2026, filters, maps, comparisons, export, highlights, history, context, deep links, hotspot playback, daily links, district rates, rain scenarios, closure intervals, weekly planning, holiday histories, saved forecasts, road comparisons, field visits and six tabs at five viewport sizes.',
+    'City dashboard passed. Verified five cities, assigned districts, population rates, 2026, filters, maps, comparisons, export, highlights, history, context, deep links, hotspot playback, daily links, district rates, rain scenarios, closure intervals, weekly planning, holiday histories, saved forecasts, open-stop road itineraries, fuel and mileage, road comparisons, field visits and six tabs at five viewport sizes.',
   )
 } finally {
   await browser.close()

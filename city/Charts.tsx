@@ -496,11 +496,13 @@ export function Services({
   select,
   compact = false,
   active,
+  fieldAction,
 }: {
   r: Report
   select: (s: string) => void
   compact?: boolean
   active?: string
+  fieldAction?: React.ReactNode
 }) {
   const [all, expand] = useState(false),
     [search, query] = useState(''),
@@ -514,6 +516,7 @@ export function Services({
     <section className={'panel services ' + (compact ? 'compact' : '')}>
       <div className="panel-head">
         <h2>Top services</h2>
+        {fieldAction}
         {(entries.length > 5 || all) && (
           <button
             className="link"

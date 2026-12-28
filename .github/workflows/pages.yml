@@ -40,6 +40,7 @@ jobs:
             city/public/context/forecast.json
             city/public/context/conditions.json
             city/public/context/notices.json
+            city/public/context/fuel.json
           key: city-context-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: city-context-v1-
       - name: Restore the last verified forecast history

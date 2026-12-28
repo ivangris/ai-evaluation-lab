@@ -8,7 +8,10 @@ import { nearby, type Place } from './recurrence'
 import { canPlan, groupAreas, visitCsv, visitOrder, type Stop } from './fieldPlan'
 import { useDriving } from './DriveComparison'
 import { driveCsv } from './drivePlan'
+import { AllStops } from './AllStops'
+import { useFuel } from './FuelSavings'
 import './workAreas.css'
+import './allStops.css'
 import './driving.css'
 
 function VisitMap({
@@ -16,10 +19,12 @@ function VisitMap({
   stops,
   first,
   driving,
+  numbers,
   shape,
   status,
 }: {
   shape?: { lat: number; lon: number }[]
+  numbers?: number[]
   driving: boolean
   status: string
   d: Dataset
@@ -99,7 +104,7 @@ function VisitMap({
             {(!driving || !!shape) && (
               <polyline
                 className={driving ? 'drive-path' : ''}
-                points={(driving ? line : points).map((p) => p.x + ',' + p.y).join(' ')}
+                points={(shape ? line : points).map((p) => p.x + ',' + p.y).join(' ')}
                 fill="none"
                 stroke="#5133ce"
                 strokeWidth={driving ? 4 : 3}
@@ -119,11 +124,16 @@ function VisitMap({
               key={stops[i].id}
               style={{ left: p.x, top: p.y }}
               title={'Cell ' + stops[i].id + ' · ' + num(stops[i].open) + ' open'}
-              aria-label={'Start at stop ' + (i + 1) + ', cell ' + stops[i].id}
+              aria-label={
+                (numbers ? 'View stop ' : 'Start at stop ') +
+                (numbers?.[i] ?? i + 1) +
+                ', cell ' +
+                stops[i].id
+              }
               aria-pressed={i === 0}
               onClick={() => first(stops[i].id)}
             >
-              {i + 1}
+              {numbers?.[i] ?? i + 1}
             </button>
           ))}
         </>
@@ -144,6 +154,29 @@ function VisitMap({
         )}
       </div>
     </div>
+  )
+}
+
+type PlanProps = { s: Summary; history?: Dataset; full?: boolean; onFullChange?: (all: boolean) => void }
+function Plans({ s, history, full, onFullChange }: PlanProps) {
+  const [local, setLocal] = useState(false)
+  const all = full ?? local
+  const mode = onFullChange ?? setLocal
+  return (
+    <>
+      <div className="plan-modes">
+        <div className="seg">
+          <button aria-pressed={!all} onClick={() => mode(false)}>
+            Nearby stops
+          </button>
+          <button aria-pressed={all} onClick={() => mode(true)}>
+            All open stops
+          </button>
+        </div>
+        {!all && <span>Up to 8 stops per work area</span>}
+      </div>
+      {all ? <AllStops s={s} history={history} MapView={VisitMap} /> : <Planner s={s} />}
+    </>
   )
 }
 
@@ -176,11 +209,14 @@ function Planner({ s }: { s: Summary }) {
     first(id)
     drive.show(false)
   }
+  const fuel = useFuel(s, drive.plan?.savings?.meters)
   const roadExport = !!drive.active && !!drive.plan
   function exportVisits() {
     const output =
       drive.active && drive.plan && drive.roads
-        ? driveCsv(s, drive.plan, 'OSRM / FOSSGIS / OpenStreetMap · ' + drive.roads.checked)
+        ? fuel.exportCsv(
+            driveCsv(s, drive.plan, 'OSRM / FOSSGIS / OpenStreetMap · ' + drive.roads.checked),
+          )
         : visitCsv(s, route)
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob(['\ufeff', output], { type: 'text/csv;charset=utf-8' }))
@@ -244,6 +280,7 @@ function Planner({ s }: { s: Summary }) {
       </div>
       {drive.controls}
       {drive.score}
+      {fuel.card}
       <div className={'visit-content' + (drive.active ? ' by-road' : '')}>
         <VisitMap
           d={s.d}
@@ -326,7 +363,13 @@ function Planner({ s }: { s: Summary }) {
   )
 }
 
-export function WorkAreas({ s }: { s: Summary }) {
+export function WorkAreas({
+  s,
+  embedded = false,
+  history,
+  full,
+  onFullChange,
+}: PlanProps & { embedded?: boolean }) {
   const [expanded, toggle] = useState(false)
   const id = useId()
   if (!canPlan(s)) return null
@@ -341,6 +384,12 @@ export function WorkAreas({ s }: { s: Summary }) {
     s.f.group,
     s.f.status,
   ].join('/')
+  if (embedded)
+    return (
+      <section className="panel visit-panel embedded">
+        <Plans s={s} history={history} key={key} full={full} onFullChange={onFullChange} />
+      </section>
+    )
   return (
     <section className="panel visit-panel">
       <button
@@ -358,7 +407,7 @@ export function WorkAreas({ s }: { s: Summary }) {
         </span>
         <ChevronDown size={17} />
       </button>
-      <div id={id}>{expanded && <Planner s={s} key={key} />}</div>
+      <div id={id}>{expanded && <Plans s={s} key={key} />}</div>
     </section>
   )
 }

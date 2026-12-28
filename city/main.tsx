@@ -60,7 +60,8 @@ import './insights.css'
 import './areas.css'
 import { Hotspots } from './Hotspots'
 import { recurring, exportHot } from './recurrence'
-import { WorkAreas } from './WorkAreas'
+import { FieldButton, FieldLauncher, useFieldButtonAtTop } from './FieldLauncher'
+import { fieldOptions } from './fieldPlan'
 import { isRainService } from './weatherLag.ts'
 import type { Forecast, Conditions } from './projections'
 import { TimingCompare } from './Timing'
@@ -79,6 +80,7 @@ const tabs = [
 ] as const
 type Tab = (typeof tabs)[number][0]
 function tab(): Tab {
+  if (location.hash.startsWith('#map?')) return 'map'
   if (
     location.hash === '#districts' &&
     new URLSearchParams(location.search).get('city') &&
@@ -89,6 +91,8 @@ function tab(): Tab {
 }
 function fromURL() {
   const query = new URLSearchParams(location.search)
+  if (location.hash.startsWith('#map?'))
+    new URLSearchParams(location.hash.slice(5)).forEach((value, key) => query.set(key, value))
   const city = ids.find((c) => c === query.get('city')) || 'elpaso'
   const against =
     ids.find((c) => c !== city && c === query.get('against')) || (city === 'elpaso' ? 'dc' : 'elpaso')
@@ -97,11 +101,13 @@ function fromURL() {
   const valid =
     Number.isInteger(days) && Number.isInteger(ago) && days >= 2 && ago >= 0 && 2 * days + ago <= 180
   const status = query.get('status')
+  const plan = query.get('plan')
   const selection: Selection = {
     start: valid ? 180 - ago - days : initial.start,
     end: valid ? 179 - ago : initial.end,
     group: (query.get('group') || '').slice(0, 60),
     service: (query.get('service') || '').slice(0, 200),
+    plan: tab() === 'map' && (plan === '1' || plan === 'all') ? plan : undefined,
     status: status === 'open' || status === 'closed' || status === 'other' ? status : 'total',
     focus: query.has('on')
       ? { start: query.get('on')!, end: query.get('until') || query.get('on')! }
@@ -139,6 +145,7 @@ function urlFor(city: City, second: City, filter: Selection, page: Tab) {
   if (filter.status !== 'total') query.set('status', filter.status)
   if (filter.group) query.set('group', filter.group)
   if (filter.service && page !== 'compare') query.set('service', filter.service)
+  if (page === 'map' && filter.plan) query.set('plan', filter.plan)
   if (page === 'compare' && filter.normalized) query.set('unit', 'per10k')
   if (page === 'hotspots') {
     if (filter.hotCell) query.set('cell', filter.hotCell)
@@ -719,9 +726,12 @@ function App() {
   const district = page === 'districts' && city === 'elpaso'
   const hot = page === 'hotspots'
   const planning = page === 'insights' && !!filter.outlook
+  const fieldPlanning = page === 'map' && !!filter.plan
+  const buttonAtTop = useFieldButtonAtTop()
   const [weather, setWeather] = useState<Partial<Record<City, Forecast>>>({})
   const [conditions, setConditions] = useState<Partial<Record<City, Conditions>>>({})
   const longer = page === 'insights' || district || compare || hot
+  const needsHistory = longer || fieldPlanning
   const [stations, setStations] = useState<Partial<Record<City, Station>>>({})
   const [events, setEvents] = useState<EventRecord[]>([])
   const [notices, setNotices] = useState<Notice[]>([])
@@ -776,7 +786,12 @@ function App() {
         setCity(e.state.city)
         change(e.state.second)
         setFilter(e.state.filter)
-      }
+      } else if (location.hash.startsWith('#map?')) {
+        const incoming = fromURL()
+        setCity(incoming.city)
+        change(incoming.against)
+        setFilter(incoming.selection)
+      } else setFilter((o) => (o.plan ? { ...o, plan: undefined } : o))
       setPage(tab())
       window.scrollTo(0, 0)
       close()
@@ -883,7 +898,7 @@ function App() {
     if (!m) return
     let active = true
     const need = (compare ? [city, second] : [city]).filter(
-      (id) => !archive[id] && (id === 'elpaso' || longer),
+      (id) => !archive[id] && (id === 'elpaso' || needsHistory),
     )
     Promise.all(
       need.map((id) =>
@@ -898,13 +913,32 @@ function App() {
           setArchive((o) => ({ ...o, ...Object.fromEntries(list.map((d) => [d.city, d])) }))
       })
       .catch(() => {
-        if (active && longer) fail(true)
+        if (active && needsHistory) fail(true)
       })
     return () => {
       active = false
     }
-  }, [m, city, second, longer, compare])
+  }, [m, city, second, needsHistory, compare])
   const current = useMemo(() => files[city] && report(files[city]!, f), [files[city], f])
+  const visits = useMemo(
+    () => (current && (page === 'overview' || page === 'map') ? fieldOptions(current.current) : []),
+    [current, page],
+  )
+  const firstService = visits.find((o) => o.name === f.service)?.name || visits[0]?.name
+  useEffect(() => {
+    if (fieldPlanning && !f.service && firstService) setFilter((o) => ({ ...o, service: firstService }))
+  }, [fieldPlanning, f.service, firstService])
+  function launchVisits() {
+    const next: Selection = { ...f, plan: '1', service: firstService || f.service }
+    history.pushState({ city, second, filter: next, page: 'map' }, '', urlFor(city, second, next, 'map'))
+    update(next)
+    setPage('map')
+    window.scrollTo(0, 0)
+  }
+  const fieldAction =
+    !fieldPlanning && (page === 'overview' || page === 'map') ? (
+      <FieldButton launch={launchVisits} service={firstService} />
+    ) : undefined
   const mapServices = useMemo(
     () =>
       page === 'map' && files[city] && f.service ? report(files[city]!, { ...f, service: '' }) : current,
@@ -973,11 +1007,15 @@ function App() {
   ]
   const n = f.end - f.start + 1,
     activeFilters = [f.group, f.service, f.status === 'total' ? '' : f.status].filter(Boolean)
+  const visibleFilters =
+    fieldPlanning && visits.some((option) => option.name === f.service)
+      ? activeFilters.filter((name) => name !== f.service)
+      : activeFilters
   const ready =
     a &&
     m &&
     (!compare || b) &&
-    (!longer || (!!archive[city] && (!compare || !!archive[second]))) &&
+    (!needsHistory || (!!archive[city] && (!compare || !!archive[second]))) &&
     (!district || (!!areaData && !!boundaries))
   const flip =
     compare && a && b
@@ -1105,6 +1143,7 @@ function App() {
             </div>
           )}
         </div>
+        {ready && buttonAtTop && fieldAction && <div className="field-launch-top">{fieldAction}</div>}
         {m && longer && !hot && !planning && (
           <div className="scope-actions">
             <div className="seg">
@@ -1156,9 +1195,9 @@ function App() {
             Shared history starts January 2026. Showing the recent reporting period.
           </p>
         )}
-        {!planning && activeFilters.length > 0 && (
+        {!planning && visibleFilters.length > 0 && (
           <div className="chips">
-            {activeFilters.map((item, i) => (
+            {visibleFilters.map((item, i) => (
               <button
                 key={i}
                 onClick={() =>
@@ -1270,7 +1309,25 @@ function App() {
               </div>
             ) : page === 'map' ? (
               <div className="map-explorer">
-                <WorkAreas s={a.current} />
+                {fieldPlanning && (
+                  <FieldLauncher
+                    s={a.current}
+                    history={extended}
+                    full={f.plan === 'all'}
+                    onFullChange={(full) => update({ ...f, plan: full ? 'all' : '1' })}
+                    options={visits}
+                    choose={(service) => update({ ...f, service })}
+                    close={() => update({ ...f, plan: undefined })}
+                    clear={() =>
+                      update(
+                        f.status === 'total' || f.status === 'open'
+                          ? { ...f, group: '', service: '' }
+                          : { ...f, status: 'open' },
+                      )
+                    }
+                    dates={() => show('dates')}
+                  />
+                )}
                 <div>
                   <RequestMap summary={a.current} large {...mapProps} />
                   <p className="note">
@@ -1280,6 +1337,7 @@ function App() {
                 </div>
                 <Services
                   compact
+                  fieldAction={!buttonAtTop && fieldAction}
                   r={mapServices || a}
                   active={f.service}
                   select={(s) => update({ ...f, service: f.service === s ? '' : s })}
@@ -1300,7 +1358,12 @@ function App() {
                   <Trends r={a} key={f.status} />
                 </div>
                 <div className="panels">
-                  <Services r={a} key={city} select={(s) => update({ ...f, service: s })} />
+                  <Services
+                    r={a}
+                    key={city}
+                    fieldAction={!buttonAtTop && fieldAction}
+                    select={(s) => update({ ...f, service: s })}
+                  />
                   <Mix s={a.current} choose={chooseGroup} />
                 </div>
               </div>
