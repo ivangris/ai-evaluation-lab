@@ -1,5 +1,5 @@
 .service[aria-pressed='true'] {
-  background: #f3f0ff;
+  background: var(--accent-bg, #f3f0ff);
 }
 .service[aria-pressed='true'] > div span {
   color: var(--accent);
@@ -48,7 +48,7 @@
 }
 .view-toggle {
   padding: 4px;
-  background: #f2f4f9;
+  background: var(--inset, #f2f4f9);
   border-radius: 11px;
   gap: 2px;
 }
@@ -58,13 +58,13 @@
   font-size: 13px;
   border-radius: 8px;
   font-weight: 620;
-  color: #53637c;
+  color: var(--secondary, #53637c);
   line-height: 1.35;
 }
 .view-toggle button:hover,
 .view-toggle button[aria-pressed='true'] {
   color: var(--accent);
-  background: white;
+  background: var(--surface, white);
   box-shadow: 0 1px 5px #29365b19;
 }
 .plan-nav .pick-service {
@@ -101,9 +101,9 @@
 }
 .popular button:hover,
 .popular button[aria-pressed='true'] {
-  background: #f2efff;
-  color: #5534d4;
-  border-color: #e2dbff;
+  background: var(--accent-bg, #f2efff);
+  color: var(--link-text, #5534d4);
+  border-color: var(--edge, #e2dbff);
 }
 .plan-week .panel-head,
 .month-plan .panel-head,
@@ -120,7 +120,7 @@
   font-size: 13px;
   line-height: 1.58;
   margin: 5px 0 0;
-  color: #52617a;
+  color: var(--secondary, #52617a);
 }
 .plan-week a,
 .month-plan a,
@@ -143,7 +143,7 @@
 .week-sum strong,
 .rain-window strong {
   font: 780 25px var(--display);
-  color: #18274b;
+  color: var(--ink, #18274b);
   letter-spacing: -0.05em;
 }
 .week-content {
@@ -165,7 +165,7 @@
   flex-direction: column;
   padding: 10px 0;
   gap: 6px;
-  color: #33425a;
+  color: var(--secondary, #33425a);
   font-size: 13px;
   border-radius: 10px;
 }
@@ -173,8 +173,8 @@
 .outlook-bars button:hover,
 .week-bars button[aria-pressed='true'],
 .outlook-bars button[aria-pressed='true'] {
-  color: #5338da;
-  background: #f6f4ff;
+  color: var(--link-text, #5338da);
+  background: var(--accent-bg, #f6f4ff);
 }
 .week-bars .week-track,
 .outlook-bars button > div {
@@ -206,7 +206,7 @@
   font-variant-numeric: tabular-nums;
 }
 .week-bars small:first-of-type {
-  color: #137d83;
+  color: var(--positive, #137d83);
   margin-top: 7px;
 }
 .week-bars strong {
@@ -228,7 +228,7 @@
 }
 .week-detail {
   padding: 20px;
-  background: #f6f8fd;
+  background: var(--inset, #f6f8fd);
   border-radius: 13px;
   align-self: stretch;
 }
@@ -272,7 +272,7 @@ summary.panel-head {
 }
 .week-detail .error-read {
   margin-top: 15px;
-  border-top: 1px solid #e0e5f0;
+  border-top: 1px solid var(--edge, #e0e5f0);
   padding-top: 13px;
 }
 .week-foot,
@@ -315,7 +315,7 @@ summary.panel-head {
 .plan-shortcut > svg,
 .season-outlooks svg,
 .month-plan .panel-head > svg {
-  color: #5a3fdb;
+  color: var(--link-text, #5a3fdb);
 }
 .plan-shortcut > div:first-of-type {
   flex: 1;
@@ -325,7 +325,7 @@ summary.panel-head {
 .month-info button,
 .past-events button {
   border-radius: 8px;
-  background: #f2efff;
+  background: var(--accent-bg, #f2efff);
   padding: 9px 11px;
   gap: 4px;
 }
@@ -357,16 +357,16 @@ summary.panel-head {
 .season-outlooks > div a {
   padding: 13px;
   border-radius: 10px;
-  background: #f6f8fd;
+  background: var(--inset, #f6f8fd);
   display: grid;
   gap: 6px;
-  color: #2f3b58;
+  color: var(--ink, #2f3b58);
 }
 .season-outlooks a:hover,
 .plan-shortcut button:hover,
 .past-events button:hover,
 .month-info button:hover {
-  background: #ece8ff;
+  background: var(--accent-bg, #ece8ff);
 }
 .holiday-pick,
 .event-bottom,
@@ -386,11 +386,11 @@ summary.panel-head {
 .holiday-plan select {
   max-width: 100%;
   min-width: 0;
-  border: 1px solid #dce2f0;
+  border: 1px solid var(--edge, #dce2f0);
   border-radius: 9px;
   padding: 9px 12px;
-  background: white;
-  color: #182242;
+  background: var(--surface, white);
+  color: var(--ink, #182242);
   font-weight: 550;
   font-size: 13px;
 }
@@ -404,7 +404,7 @@ summary.panel-head {
   grid-template-columns: 2fr 3fr;
   gap: 20px;
   padding: 19px;
-  background: #f6f7fd;
+  background: var(--inset, #f6f7fd);
   border-radius: 12px;
   align-items: center;
 }
@@ -429,7 +429,7 @@ summary.panel-head {
 }
 .event-bars > div > div,
 .event-bars i {
-  background: #e5e9f4;
+  background: var(--inset, #e5e9f4);
   border-radius: 6px;
   display: block;
   height: 10px;
@@ -487,7 +487,7 @@ summary.panel-head {
 .rain-date span {
   font-size: 13px;
   font-weight: 650;
-  color: #4c389f;
+  color: var(--link-text, #4c389f);
 }
 .rain-date input {
   border-radius: 8px;

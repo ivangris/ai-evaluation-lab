@@ -69,7 +69,7 @@
     550 13px Inter Variable,
     sans-serif;
   color: var(--slate);
-  background-color: white;
+  background-color: var(--surface, white);
   cursor: pointer;
   text-overflow: ellipsis;
 }
@@ -99,9 +99,9 @@
   padding: 9px 12px;
   gap: 6px;
   font-size: 12px;
-  color: #3a2ab0;
+  color: var(--link-text, #3a2ab0);
   box-shadow: 0 2px 9px #19274223;
-  background: white;
+  background: var(--surface, white);
 }
 .spot-hover {
   z-index: 3;
@@ -110,12 +110,12 @@
   transform: translateX(-50%);
   pointer-events: none;
   font-size: 11px;
-  color: #425373;
+  color: var(--secondary, #425373);
 }
 .spot-hover b {
   display: block;
   margin-bottom: 4px;
-  color: #1b2346;
+  color: var(--ink, #1b2346);
 }
 .hot-map .spot-key i {
   display: block;
@@ -137,7 +137,7 @@
   font-size: 12px;
 }
 .playhead .play {
-  background: var(--accent);
+  background: var(--action, var(--accent));
   color: white;
   border-radius: 50%;
   width: 35px;
@@ -166,7 +166,7 @@
   padding: 5px 9px;
 }
 .reset-hot[aria-pressed='true'] {
-  background: #f0edff;
+  background: var(--accent-bg, #f0edff);
   color: var(--accent);
 }
 .playhead button:disabled,
@@ -224,7 +224,7 @@
 }
 .spot-stats b {
   display: block;
-  color: #15203e;
+  color: var(--ink, #15203e);
   font: 760 24px var(--display);
   letter-spacing: -0.03em;
 }
@@ -296,7 +296,7 @@
 }
 .spot-links button {
   border-radius: 8px;
-  background: #f1edff;
+  background: var(--accent-bg, #f1edff);
   padding: 8px 10px;
 }
 .spot-links a,
@@ -368,8 +368,8 @@
 }
 .hot-row[aria-pressed='true'],
 .hot-row:hover:not(:first-child) {
-  background: #f5f3ff;
-  color: #5133ca;
+  background: var(--accent-bg, #f5f3ff);
+  color: var(--link-text, #5133ca);
 }
 .mini-spark {
   display: flex;

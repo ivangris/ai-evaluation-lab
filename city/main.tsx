@@ -33,6 +33,7 @@ import {
   num,
   pct,
   live,
+  nextLiveCheck,
   download,
   binary,
   type City,
@@ -69,6 +70,8 @@ import { Districts } from './Districts'
 import { districtStats, type Boundaries } from './areas'
 import { population, populationUrl, populationYear, rateLabel, rankFlip } from './population'
 import { view } from './findings'
+import { ThemeButton } from './ThemeButton'
+import './theme.css'
 
 const tabs = [
   ['overview', 'Overview', LayoutDashboard],
@@ -449,7 +452,8 @@ function Sources({ m, close, refresh }: { m: Manifest; close: () => void; refres
       <div className="fields sources">
         <div className="fresh">
           <div>
-            <b>{rangeLabel(m.start, 0, 179)}</b>
+            <b>Shared 180-day snapshot</b>
+            <p>{rangeLabel(m.start, 0, 179)}</p>
             <p>
               Snapshot generated{' '}
               {new Date(m.checked).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}
@@ -467,8 +471,9 @@ function Sources({ m, close, refresh }: { m: Manifest; close: () => void; refres
           </button>
         </div>
         <p>
-          Daily reports use the latest common date across all five feeds. The separate citywide count
-          checks every five minutes except in Houston, which uses a dated daily export.
+          The dashboard uses your selected dates. The snapshot ends on the latest complete day shared by
+          all five cities. Earlier records are available in historical views. The citywide badge shows
+          one day from a separate feed, or Houston’s daily export.
         </p>
         {ids.map((c) => (
           <div key={c}>
@@ -613,48 +618,160 @@ function Guide({ close }: { close: () => void }) {
     </Modal>
   )
 }
-function Latest({ city, show }: { city: City; show: () => void }) {
+function Latest({
+  city,
+  m,
+  dashboard,
+  dailyTotal,
+  refresh,
+}: {
+  city: City
+  m?: Manifest
+  dashboard?: string
+  dailyTotal?: number
+  refresh: () => void
+}) {
+  const [open, show] = useState(false)
   const [result, set] = useState<Awaited<ReturnType<typeof live>> | null>()
+  const [checking, check] = useState(false)
+  const [version, retry] = useState(0)
+  const daily = city === 'houston'
   useEffect(() => {
-    let controller: AbortController,
-      active = true
-    const poll = () => {
+    if (daily) return
+    let active = true,
+      controller: AbortController | undefined,
+      timer: number | undefined
+    const poll = async () => {
+      window.clearTimeout(timer)
       controller?.abort()
-      controller = new AbortController()
-      const signal = controller.signal
-      const timer = setTimeout(() => controller.abort(), 12000)
-      live(city, signal)
-        .then((v) => {
-          if (active) set(v)
-        })
-        .catch(() => {
-          if (active) set(null)
-        })
-        .finally(() => clearTimeout(timer))
+      if (document.hidden) return
+      const request = new AbortController()
+      controller = request
+      const timeout = window.setTimeout(() => request.abort(), 12000)
+      check(true)
+      try {
+        const latest = await live(city, request.signal)
+        if (active && controller === request) set(latest)
+      } catch {
+        if (active && controller === request) set(null)
+      } finally {
+        window.clearTimeout(timeout)
+        if (active && controller === request) {
+          check(false)
+          timer = window.setTimeout(poll, nextLiveCheck(city))
+        }
+      }
     }
-    poll()
-    const t = setInterval(() => {
-      if (!document.hidden) poll()
-    }, 300000)
+    const visibility = () => {
+      if (!document.hidden) void poll()
+    }
+    void poll()
+    document.addEventListener('visibilitychange', visibility)
     return () => {
       active = false
-      clearInterval(t)
-      controller.abort()
+      controller?.abort()
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', visibility)
     }
-  }, [city])
+  }, [city, version, daily])
+  const day = daily ? m?.end : result?.day
+  const at = daily && m ? new Date(m.checked) : result?.at
+  const count = daily ? dailyTotal : result?.value
+  const scope = result?.period
+  const today = scope === 'today'
+  const dated = day && count != null
+  const label = dated
+    ? (today ? 'Today' : scope === 'yesterday' ? 'Yesterday' : dateLabel(day)) +
+      ' · ' +
+      num(count) +
+      ' citywide'
+    : result === null
+      ? 'Feed unavailable'
+      : 'Checking feed…'
+  const metadata = cities[city]
   return (
-    <button
-      className={'live ' + (result ? '' : 'pending')}
-      title={result ? 'Citywide feed · checked ' + result.at.toLocaleTimeString() : 'Citywide feed'}
-      onClick={show}
-    >
-      <i />
-      {result
-        ? num(result.value) + ' reported ' + result.period
-        : result === null
-          ? 'Daily snapshot'
-          : 'Checking feed…'}
-    </button>
+    <>
+      <button
+        className={'live' + (today ? '' : ' pending')}
+        onClick={() => show(true)}
+        aria-haspopup="dialog"
+        disabled={!dated && result !== null}
+        title="About the citywide count"
+      >
+        <i />
+        {label}
+        <ChevronRight size={13} />
+      </button>
+      {open && (
+        <Modal title="Citywide reports" close={() => show(false)}>
+          <div className="fields feed-info">
+            {dated && at ? (
+              <div className="feed-count">
+                <span>
+                  {metadata.name} · {dateLabel(day, true)}
+                </span>
+                <strong>
+                  {num(count)} {count === 1 ? 'report' : 'reports'}
+                  {today ? ' so far' : ''}
+                </strong>
+                <small>
+                  {daily ? 'Daily export checked' : 'City feed checked'}{' '}
+                  {at.toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    timeZone: metadata.tz,
+                    timeZoneName: 'short',
+                  })}
+                </small>
+              </div>
+            ) : (
+              <strong>Citywide count temporarily unavailable.</strong>
+            )}
+            <p>
+              {dated
+                ? city === 'elpaso'
+                  ? 'All 11 tracked EP311 categories, citywide. '
+                  : 'All tracked services, citywide. '
+                : 'The published dashboard is still available. '}
+              {today
+                ? 'Checked every five minutes.'
+                : daily
+                  ? 'Houston publishes a daily export.'
+                  : dated
+                    ? 'Latest reporting day available.'
+                    : ''}
+            </p>
+            <div className="feed-dates">
+              <span>{dashboard ? 'Dashboard dates' : 'Demand planning'}</span>
+              {dashboard && <b>{dashboard}</b>}
+              {m && (
+                <p>
+                  {dashboard ? 'Filters apply to these dates only. ' : ''}
+                  {today
+                    ? 'Today’s count is separate from the published totals.'
+                    : 'Published 311 history runs through ' + dateLabel(m.end, true) + '.'}
+                </p>
+              )}
+            </div>
+            <div className="feed-actions">
+              <a href={metadata.link} target="_blank" rel="noreferrer">
+                {metadata.agency} <ExternalLink size={14} />
+              </a>
+              <button
+                className="small"
+                disabled={checking}
+                onClick={() => (daily ? refresh() : retry((v) => v + 1))}
+              >
+                <RefreshCw size={14} />
+                {checking ? 'Checking…' : 'Refresh count'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
   )
 }
 function CitySummary({
@@ -1011,6 +1128,13 @@ function App() {
     fieldPlanning && visits.some((option) => option.name === f.service)
       ? activeFilters.filter((name) => name !== f.service)
       : activeFilters
+  const dashboard = planning
+    ? undefined
+    : hotspots
+      ? spanLabel({ start: hotspots.months[0].start, end: hotspots.months.at(-1)!.end })
+      : inspection
+        ? spanLabel(inspection.dates)
+        : m && rangeLabel(m.start, f.start, f.end)
   const ready =
     a &&
     m &&
@@ -1059,11 +1183,23 @@ function App() {
               ))}
           </nav>
           <div className="utilities">
-            <button disabled={!m} className="source-link" onClick={() => show('sources')}>
+            <button
+              disabled={!m}
+              aria-label="Data sources"
+              title="Data sources"
+              className="source-link"
+              onClick={() => show('sources')}
+            >
               <Database size={16} />
               Data sources
             </button>
-            <button aria-label="Reading the metrics" className="help" onClick={() => show('guide')}>
+            <ThemeButton />
+            <button
+              title="Reading the metrics"
+              aria-label="Reading the metrics"
+              className="help"
+              onClick={() => show('guide')}
+            >
               <CircleHelp size={19} />
             </button>
           </div>
@@ -1080,29 +1216,29 @@ function App() {
                   <h1>
                     <CitySelect city={city} choose={pick} />
                   </h1>
-                  {city === 'houston' ? (
-                    <button className="live pending" onClick={() => show('sources')}>
-                      {m && files[city]
-                        ? num(report(files[city]!, { ...initial, start: 179 }).current.total.total) +
-                          ' on ' +
-                          dateLabel(m.end)
-                        : 'Daily export'}
-                    </button>
-                  ) : (
-                    <Latest key={city + version} city={city} show={() => show('sources')} />
-                  )}
+                  <Latest
+                    key={city + version}
+                    city={city}
+                    m={m}
+                    dashboard={dashboard}
+                    refresh={refresh}
+                    dailyTotal={
+                      city === 'houston' && files[city]
+                        ? report(files[city]!, { ...initial, start: 179 }).current.total.total
+                        : undefined
+                    }
+                  />
                 </>
               )}
             </div>
             <p>
-              311 service requests <span>·</span>{' '}
-              {planning
-                ? 'Demand planning'
-                : hotspots
-                  ? spanLabel({ start: hotspots.months[0].start, end: hotspots.months.at(-1)!.end })
-                  : inspection
-                    ? spanLabel(inspection.dates)
-                    : m && rangeLabel(m.start, f.start, f.end)}
+              {planning ? (
+                '311 service requests · Demand planning'
+              ) : (
+                <>
+                  311 dashboard dates <span>·</span> {dashboard}
+                </>
+              )}
             </p>
           </div>
           {!planning && (

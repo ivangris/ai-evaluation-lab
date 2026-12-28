@@ -1,6 +1,6 @@
 .reversal {
-  color: #433495;
-  background: #eeeaff;
+  color: var(--link-text, #433495);
+  background: var(--accent-bg, #eeeaff);
   border-radius: 12px;
   line-height: 1.55;
   display: flex;
@@ -21,7 +21,7 @@
   flex: none;
 }
 .reversal:hover {
-  background: #e6dfff;
+  background: var(--accent-bg, #e6dfff);
 }
 .partial-band {
   position: absolute;
@@ -111,13 +111,13 @@ nav .small-tab {
   min-height: 335px;
 }
 .district-number.leaflet-marker-icon {
-  background: white;
-  color: #4b2ac2;
+  background: var(--surface, white);
+  color: var(--link-text, #4b2ac2);
   border-radius: 50%;
   font: 750 14px/27px var(--display);
   text-align: center;
   box-shadow: 0 1px 6px #1a144156;
-  border: 1px solid #ebe8ff;
+  border: 1px solid var(--edge, #ebe8ff);
 }
 .district-number.leaflet-marker-icon:is(.active, :hover) {
   color: white;
@@ -130,7 +130,7 @@ nav .small-tab {
 }
 .area-key i {
   width: 68px;
-  background: linear-gradient(90deg, #e6dffa, #7355df);
+  background: linear-gradient(90deg, var(--accent-bg, #e6dffa), #7355df);
   height: 7px;
   border-radius: 8px;
 }
@@ -143,14 +143,14 @@ nav .small-tab {
   font-size: 12px;
   color: var(--muted);
   border: 1px solid var(--line);
-  background: white;
+  background: var(--surface, white);
   border-radius: 10px;
   padding: 10px 2px;
 }
 .district-strip b {
   display: block;
   font: 700 14px var(--display);
-  color: #162643;
+  color: var(--ink, #162643);
   margin-top: 2px;
 }
 .district-strip button:hover {
@@ -158,7 +158,7 @@ nav .small-tab {
 }
 .district-strip button[aria-pressed='true'],
 .district-strip button[aria-pressed='true'] b {
-  background: var(--accent);
+  background: var(--action, var(--accent));
   color: white;
   border-color: var(--accent);
 }
@@ -196,7 +196,7 @@ nav .small-tab {
   color: var(--accent);
 }
 .area-metrics > div + div strong {
-  color: #028570;
+  color: var(--positive, #028570);
 }
 .area-metrics span,
 .area-metrics small,
@@ -217,14 +217,14 @@ nav .small-tab {
   margin: 0;
 }
 .local-fact {
-  background: #f4f2ff;
+  background: var(--accent-bg, #f4f2ff);
   text-align: left;
   padding: 17px 19px;
   border-radius: 14px;
   display: block;
 }
 .local-fact:hover {
-  background: #ede9ff;
+  background: var(--accent-bg, #ede9ff);
 }
 .local-fact strong {
   display: block;
@@ -235,7 +235,7 @@ nav .small-tab {
 .local-fact p {
   font-size: 13px;
   line-height: 1.65;
-  color: #414b65;
+  color: var(--secondary, #414b65);
   margin: 0;
 }
 .local-peak {
@@ -274,7 +274,7 @@ nav .small-tab {
 button.area-line:hover,
 .area-line[aria-pressed='true'] {
   color: var(--accent);
-  background: #f7f6ff;
+  background: var(--inset, #f7f6ff);
 }
 .area-list .link,
 .area-list .area-caption {

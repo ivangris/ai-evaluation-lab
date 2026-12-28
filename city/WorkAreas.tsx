@@ -2,7 +2,7 @@ import L from 'leaflet'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Download, Route } from 'lucide-react'
 import { cities, iso, num, rangeLabel, type Dataset, type Summary } from './data'
-import { draw, getTiles, type Tile } from './Map'
+import { draw, getTiles, mapPalette, watchMapPalette, type Tile } from './Map'
 import { mapNames } from './SpotMap'
 import { nearby, type Place } from './recurrence'
 import { canPlan, groupAreas, visitCsv, visitOrder, type Stop } from './fieldPlan'
@@ -34,6 +34,7 @@ function VisitMap({
   const host = useRef<HTMLDivElement>(null)
   const [points, project] = useState<L.Point[]>([])
   const [line, setLine] = useState<L.Point[]>([])
+  const [ink, setInk] = useState(mapPalette)
   const [unavailable, fail] = useState(false)
   useEffect(() => {
     const el = host.current!
@@ -55,6 +56,10 @@ function VisitMap({
     const path = shape?.map((p) => L.latLng(p.lat, p.lon)) || []
     let tiles: Tile[] = [],
       active = true
+    function repaint() {
+      draw(map, canvas, tiles, { d, cells: [] }, false)
+      setInk(mapPalette())
+    }
     function layout() {
       map.invalidateSize({ animate: false })
       map.fitBounds(L.latLngBounds(positions.concat(path)), {
@@ -62,11 +67,12 @@ function VisitMap({
         maxZoom: 15,
         animate: false,
       })
-      draw(map, canvas, tiles, { d, cells: [] }, false)
+      repaint()
       setLine(path.map((p) => map.latLngToContainerPoint(p)))
       project(positions.map((p) => map.latLngToContainerPoint(p)))
     }
     layout()
+    const stopWatching = watchMapPalette(repaint)
     getTiles(d.city)
       .then((t) => {
         if (active) {
@@ -82,6 +88,7 @@ function VisitMap({
     observer.observe(el)
     return () => {
       active = false
+      stopWatching()
       observer.disconnect()
       map.remove()
     }
@@ -96,7 +103,7 @@ function VisitMap({
               <polyline
                 points={line.map((p) => p.x + ',' + p.y).join(' ')}
                 fill="none"
-                stroke="white"
+                stroke={ink.pathEdge}
                 strokeWidth="8"
                 strokeLinejoin="round"
               />
@@ -106,7 +113,7 @@ function VisitMap({
                 className={driving ? 'drive-path' : ''}
                 points={(shape ? line : points).map((p) => p.x + ',' + p.y).join(' ')}
                 fill="none"
-                stroke="#5133ce"
+                stroke={ink.path}
                 strokeWidth={driving ? 4 : 3}
                 strokeDasharray={driving ? undefined : '5 5'}
                 strokeLinejoin="round"

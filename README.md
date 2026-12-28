@@ -6,6 +6,8 @@ Explore public 311 service requests in El Paso, Houston, Austin, Washington, DC 
 
 ![El Paso council district map and changes in District 8 compared with the other seven districts](docs/districts.png)
 
+CityScope opens in dark mode. The sun or moon button switches themes and saves your choice in this browser. Select the citywide count to see its reporting day, local check time and how it relates to the dashboard dates. **Data sources** lists the coverage of the underlying snapshot.
+
 ## Recurring hotspots
 
 [Play the El Paso noise timeline](https://ivangris.github.io/ai-evaluation-lab/?city=elpaso&history=2026&zone=5&cell=80-51&service=Noise+Complaint&month=2026-06#hotspots). Click a marker or a ranked location to pin its history. Press **Play** to see the map change each month, or choose a month on the chart. Click a daily bar to open the same service and date for the district or city. Copy the URL to share the selection. **Export CSV** includes every month, including zeros, for the qualifying cells and any selected exception.
@@ -115,7 +117,7 @@ The [local timeline](city/public/context/events.json) contains selected events w
 
 All cities share a recent 180-day window ending on the latest common reporting day before today. Contiguous historical files extend coverage to January 1, 2026 across all five cities and April 1, 2025 in El Paso. A scheduled [GitHub Actions workflow](.github/workflows/pages.yml) requests a new snapshot daily at 16:27 UTC. It verifies all five feeds, runs unit and browser tests, then deploys to Pages. A failed refresh leaves the previous deployment in place. The checked-in data is a reproducible starting snapshot. The deployed files advance independently.
 
-Houston shows a dated daily count from its published export. For the other cities, the separate citywide badge checks a public count endpoint at launch and every five minutes while the dashboard is visible. DC and El Paso count reports created today. Austin and San Francisco show the latest day available in a six-day window. The badge excludes dashboard filters. The daily reports work even if a browser cannot reach a city service.
+Houston shows a dated daily count from its published export. For the other cities, the separate citywide badge checks a public count endpoint at launch and every five minutes while the dashboard is visible. It also checks at the city’s local midnight and when the tab becomes visible again. DC and El Paso count reports created today. Austin and San Francisco show the latest day available in a six-day window. The badge excludes dashboard filters. The daily reports work even if a browser cannot reach a city service.
 
 Requests are published records and may include repeat reports, transfers or duplicates. All case statuses describe the selected creation dates as of the last refresh. A newly created case has less time to close. A closed record does not establish whether a problem was fixed. The number still open from a particular period excludes older open requests. A city’s publication practices and taxonomy affect these metrics.
 

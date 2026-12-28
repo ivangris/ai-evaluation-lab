@@ -75,11 +75,40 @@ async function navigate(page, name) {
 
 async function overview(page) {
   await page.goto(site)
-  await button(page, '157 reported today').waitFor()
+  const rootElement = page.locator('html')
+  assert.equal(await rootElement.getAttribute('data-theme'), 'dark')
+  const today = button(page, 'Today · 157 citywide')
+  await today.waitFor()
+  await button(page, 'Switch to light mode').click()
+  assert.equal(await rootElement.getAttribute('data-theme'), 'light')
+  await page.reload()
+  await today.waitFor()
+  assert.equal(await rootElement.getAttribute('data-theme'), 'light')
+  await button(page, 'Switch to dark mode').click()
+  assert.equal(await rootElement.getAttribute('data-theme'), 'dark')
+  const activity = page.getByRole('dialog', { name: 'Citywide reports' })
+  await today.click()
+  await activity.getByText('157 reports so far').waitFor()
+  const formatDate = (day) =>
+    new Date(day).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    })
+  assert.ok((await activity.locator('.feed-count').innerText()).includes(formatDate(browserDay)))
+  assert.ok((await activity.locator('.feed-dates').innerText()).includes(formatDate(manifest.end)))
+  await activity.getByText(/Today’s count is separate/).waitFor()
+  assert.equal(
+    await activity.locator('.feed-dates b').innerText(),
+    (await page.locator('.toolbar > div:first-child > p').innerText()).split('·').at(-1).trim(),
+  )
+  assert.equal(await page.getByRole('dialog', { name: 'Data sources' }).count(), 0)
+  await button(activity, 'Close').click()
   await button(page, 'City, El Paso').click()
   await button(page, /^Washington, DC/).click()
   await page.getByRole('region', { name: 'Washington, DC request map' }).waitFor()
-  await button(page, '157 reported today').waitFor()
+  await button(page, 'Today · 157 citywide').waitFor()
   await button(page, 'City, Washington, DC').click()
   await button(page, /^El Paso/).click()
   await button(page, 'City, El Paso').waitFor()
@@ -125,6 +154,7 @@ async function overview(page) {
   assert.equal(await requests.innerText(), expected.total.toLocaleString('en-US'))
   await button(page, 'Data sources').click()
   await dialog.getByRole('link', { name: 'El Paso' }).waitFor()
+  await dialog.getByText('Shared 180-day snapshot').waitFor()
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
 }
@@ -191,11 +221,11 @@ async function compare(page) {
     )
   }
   await navigate(page, 'Overview')
-  await button(page, '246 reported yesterday').waitFor()
+  await button(page, 'Yesterday · 246 citywide').waitFor()
   await button(page, 'City, Austin').click()
   await button(page, /^San Francisco/).click()
   await page.getByRole('region', { name: 'San Francisco request map' }).waitFor()
-  await button(page, '246 reported yesterday').waitFor()
+  await button(page, 'Yesterday · 246 citywide').waitFor()
 }
 
 async function directLink(page) {
@@ -209,10 +239,13 @@ async function directLink(page) {
   await button(dialog, 'Cancel').click()
   dailyFeedAvailable = false
   await navigate(page, 'Overview')
-  await button(page, 'Daily snapshot').click()
+  await button(page, 'Feed unavailable').click()
+  await page.getByText('Citywide count temporarily unavailable.').waitFor()
   dailyFeedAvailable = true
-  await button(page, 'Refresh published data').click()
-  await button(page, '246 reported yesterday').waitFor()
+  await button(page, 'Refresh count').click()
+  await page.getByText('246 reports', { exact: true }).first().waitFor()
+  await page.keyboard.press('Escape')
+  await button(page, 'Yesterday · 246 citywide').waitFor()
   await page.locator('footer').waitFor()
 }
 
@@ -792,6 +825,13 @@ async function planning(page) {
   await page.locator('footer').waitFor()
 }
 async function responsive(page) {
+  for (const width of [851, 985, 1000, 1141, 1181, 1281]) {
+    await page.setViewportSize({ width, height: 800 })
+    const fits = await page
+      .locator('header .utilities')
+      .evaluate((el) => el.getBoundingClientRect().right <= innerWidth)
+    if (!fits) failures.push('Toolbar wider than ' + width)
+  }
   for (const width of [320, 390, 810, 1024, 1366]) {
     await page.setViewportSize({ width, height: 850 })
     for (const name of [

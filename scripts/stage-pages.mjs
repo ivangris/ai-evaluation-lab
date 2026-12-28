@@ -41,6 +41,7 @@ const expected = new Set([
   ...Object.keys(publicFiles),
   'index.html',
   'mark.svg',
+  'theme.js',
   'notices.txt',
   'data/manifest.json',
   'context/events.json',

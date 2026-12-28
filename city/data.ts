@@ -255,9 +255,44 @@ export function download(reports: Summary[]) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
 }
+// The feed date belongs to the reporting city even when the visitor or UTC
+// clock is on a different day. Keep it separate from the instant we checked.
+function feedDate(city: City, now: number) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: cities[city].tz,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now)
+  return ['year', 'month', 'day'].map((key) => parts.find((p) => p.type === key)!.value).join('-')
+}
+
+export function livePeriod(city: City, day: string, now = Date.now()) {
+  const today = feedDate(city, now)
+  if (day === today) return 'today'
+  if (day === iso(today, -1)) return 'yesterday'
+  return 'on ' + dateLabel(day, today.slice(0, 4) !== day.slice(0, 4))
+}
+
+export function nextLiveCheck(city: City, now = Date.now()) {
+  const interval = 5 * 60_000
+  const today = feedDate(city, now)
+  if (feedDate(city, now + interval) === today) return interval
+  // Only a poll near midnight needs the exact boundary. Search in real time
+  // so neither the browser's time zone nor a fixed UTC offset is assumed.
+  let low = 0,
+    high = interval
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2)
+    if (feedDate(city, now + mid) === today) low = mid
+    else high = mid
+  }
+  return high
+}
+
 export async function live(city: City, signal: AbortSignal) {
   if (city === 'houston') throw Error('Daily export only')
-  const now = new Date().toLocaleDateString('sv-SE', { timeZone: cities[city].tz })
+  const now = feedDate(city, Date.now())
   const yesterday = iso(now, -1)
   const endpoints = {
     dc: 'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/ServiceRequests/FeatureServer/13/query',
@@ -321,11 +356,15 @@ export async function live(city: City, signal: AbortSignal) {
     if (iso(day, 0) !== day || day > now || day < iso(now, -5)) throw new Error('Unavailable')
     value = Number(r.total)
   }
+  signal.throwIfAborted()
   if (!Number.isSafeInteger(value) || value < 0) throw new Error('Unavailable')
   return {
     value,
     day,
-    period: day === now ? 'today' : day === yesterday ? 'yesterday' : 'on ' + dateLabel(day),
+    // Recompute on access in case midnight passed in flight or in a hidden tab.
+    get period() {
+      return livePeriod(city, day)
+    },
     at: new Date(),
   }
 }

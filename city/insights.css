@@ -5,22 +5,22 @@
   align-items: center;
   justify-content: space-between;
   margin-top: 12px;
-  background: #f5f4ff;
-  color: #495469;
+  background: var(--accent-bg, #f5f4ff);
+  color: var(--secondary, #495469);
   border-radius: 10px;
   padding: 12px;
   text-align: left;
   font-size: 12px;
 }
 .policy-shift:hover {
-  background: #ebe8ff;
+  background: var(--accent-bg, #ebe8ff);
 }
 .policy-shift svg {
   flex: none;
 }
 .policy-shift b {
   display: block;
-  color: #212d45;
+  color: var(--ink, #212d45);
   font: 700 17px var(--display);
   padding-top: 4px;
 }
@@ -105,7 +105,7 @@
 .story:hover,
 .season-facts button:hover,
 .peak-row:hover {
-  background: #f9f8ff;
+  background: var(--inset, #f9f8ff);
 }
 .story-tag {
   gap: 5px;
@@ -114,10 +114,10 @@
   font-weight: 620;
 }
 .story:nth-child(2) .story-tag {
-  color: #037961;
+  color: var(--positive, #037961);
 }
 .story:nth-child(3) .story-tag {
-  color: #b16814;
+  color: var(--warning, #b16814);
 }
 .story strong,
 .release-links span,
@@ -136,21 +136,21 @@
   letter-spacing: -0.023em;
 }
 .story-value {
-  color: #697085;
+  color: var(--muted-text, #697085);
   font-size: 12px;
   font-weight: 480;
 }
 .story > svg {
   position: absolute;
   right: 13px;
-  color: #9399af;
+  color: var(--muted-text, #9399af);
   top: calc(50% - 8px);
 }
 .story:hover > svg {
   color: var(--accent);
 }
 .insight-page {
-  --slate: #515c76;
+  --slate: var(--secondary, #515c76);
 }
 .summary-head {
   padding-top: 12px;
@@ -229,12 +229,12 @@
 }
 .period-control select,
 .period-control input {
-  background: #fff;
-  border: 1px solid #dadfeb;
+  background: var(--surface, #fff);
+  border: 1px solid var(--edge, #dadfeb);
   border-radius: 8px;
   padding: 0 8px;
   height: 34px;
-  color: #313855;
+  color: var(--ink, #313855);
   font-weight: 560;
   font-size: 13px;
   min-width: 0;
@@ -243,7 +243,7 @@
   margin: 6px 0 0;
   font-size: 14px;
   line-height: 1.5;
-  color: #415272;
+  color: var(--secondary, #415272);
 }
 .insight-shortcuts {
   gap: 8px;
@@ -256,8 +256,8 @@
   font-size: 12px;
   border-radius: 7px;
   padding: 7px 10px;
-  background: #f5f6fb;
-  color: #485671;
+  background: var(--inset, #f5f6fb);
+  color: var(--secondary, #485671);
   gap: 5px;
   font-weight: 550;
   min-height: 32px;
@@ -289,7 +289,7 @@
 .change-picker:hover,
 .calendar-link,
 .insight-shortcuts button:hover {
-  background: #ede9ff;
+  background: var(--accent-bg, #ede9ff);
   color: var(--accent);
 }
 .insight-shortcuts a {
@@ -321,7 +321,7 @@
 }
 .seg {
   display: flex;
-  background: #e9ebf4;
+  background: var(--inset, #e9ebf4);
   padding: 3px;
   border-radius: 9px;
   gap: 2px;
@@ -335,7 +335,7 @@
   border-radius: 7px;
 }
 .seg button[aria-pressed='true'] {
-  background: white;
+  background: var(--surface, white);
   box-shadow: 0 1px 4px #21305418;
   color: var(--accent);
 }
@@ -348,7 +348,7 @@
 .hotspot b {
   margin-left: auto;
   font-weight: 630;
-  color: #232942;
+  color: var(--ink, #232942);
 }
 .coverage {
   color: var(--muted);
@@ -403,11 +403,11 @@
   font-size: 13px;
 }
 .single-day button.day-row[aria-pressed='true'] {
-  border-color: #cfc6ff;
-  background: #f8f7ff;
+  border-color: var(--accent-edge, #cfc6ff);
+  background: var(--inset, #f8f7ff);
 }
 .single-day button.day-row:hover {
-  border-color: #a797f2;
+  border-color: var(--accent-edge, #a797f2);
 }
 .day-row > span:first-child {
   justify-content: space-between;
@@ -416,7 +416,7 @@
 }
 .day-row strong {
   font: 760 19px var(--display);
-  color: #232942;
+  color: var(--ink, #232942);
 }
 .day-row .day-map {
   color: var(--accent);
@@ -437,7 +437,7 @@
   width: 100%;
   height: 10px;
   border-radius: 4px;
-  background: #f0f0fb;
+  background: var(--inset, #f0f0fb);
   margin: 13px 0;
 }
 .day-row em,
@@ -452,7 +452,7 @@
 .insight-page article p,
 .season-facts button,
 .insight-page .brief {
-  color: #5f6980;
+  color: var(--muted-text, #5f6980);
   font-size: 13px;
   line-height: 1.6;
   font-weight: 440;
@@ -484,7 +484,7 @@
   gap: 4px;
   height: 130px;
   margin: 14px 0 27px;
-  background: repeating-linear-gradient(to top, #eceff6 0 1px, transparent 1px 33.333%);
+  background: repeating-linear-gradient(to top, var(--inset, #eceff6) 0 1px, transparent 1px 33.333%);
 }
 .bars button {
   position: relative;
@@ -536,7 +536,7 @@
   text-align: left;
   justify-content: flex-start;
   padding: 12px 11px;
-  background: #f8f8fc;
+  background: var(--inset, #f8f8fc);
   border-radius: 10px;
   font-size: 12px;
 }
@@ -549,7 +549,7 @@
 .season-facts b {
   display: block;
   font-size: 13px;
-  color: #2d3148;
+  color: var(--ink, #2d3148);
   font-weight: 620;
 }
 .insight-page .sub-note {
@@ -585,7 +585,7 @@
   font-weight: 610;
   min-width: 42px;
   text-align: right;
-  color: #252b42;
+  color: var(--ink, #252b42);
 }
 .insight-lower > :only-child {
   grid-column: 1/-1;
@@ -621,12 +621,12 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
-  color: #464d66;
+  color: var(--secondary, #464d66);
 }
 .evidence-body td,
 .evidence-body th {
   text-align: right;
-  border-bottom: 1px solid #eef0f5;
+  border-bottom: 1px solid var(--edge, #eef0f5);
   padding: 9px 0;
   font-feature-settings: 'tnum';
 }
@@ -645,7 +645,7 @@
 }
 .insight-page .brief {
   margin: 12px 0;
-  color: #323852;
+  color: var(--ink, #323852);
 }
 .evidence-body th small {
   display: block;
@@ -826,10 +826,10 @@
     gap: 3px 8px;
     padding: 9px 28px 9px 14px;
     border-left: 0;
-    border-top: 1px solid #eff0f6;
+    border-top: 1px solid var(--edge, #eff0f6);
   }
   .story:first-child {
-    border-top: 1px solid #eff0f6;
+    border-top: 1px solid var(--edge, #eff0f6);
   }
   .stories {
     padding-bottom: 3px;

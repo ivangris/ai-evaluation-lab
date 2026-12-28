@@ -14,8 +14,8 @@
 .lag-panel {
   container-type: inline-size;
   scroll-margin-top: 90px;
-  --rain: #6544df;
-  --usual: #008476;
+  --rain: var(--chart-purple, #6544df);
+  --usual: var(--positive, #008476);
 }
 .lag-panel h2,
 .lag-threshold,
@@ -40,21 +40,21 @@
 }
 .lag-threshold {
   font-size: 12px;
-  color: #525e78;
+  color: var(--secondary, #525e78);
   flex-wrap: wrap;
 }
 .lag-threshold select {
   cursor: pointer;
-  color: #26324b;
+  color: var(--ink, #26324b);
 }
 .lag-body {
   padding: 0 var(--pad) 14px;
   line-height: 1.5;
   font-size: 13px;
-  color: #495770;
+  color: var(--secondary, #495770);
 }
 .lag-body strong {
-  color: #232c43;
+  color: var(--ink, #232c43);
   font-weight: 660;
 }
 .lag-comparison {
@@ -74,11 +74,11 @@
 }
 .lag-head,
 .lag-map-head {
-  color: #525e76;
+  color: var(--secondary, #525e76);
   font-size: 12px;
   font-weight: 550;
   border-radius: 8px;
-  background: #f6f7fb;
+  background: var(--inset, #f6f7fb);
 }
 .lag-day + .lag-day,
 .lag-event,
@@ -102,7 +102,7 @@
 }
 .lag-track {
   height: 7px;
-  background: #edf0f8;
+  background: var(--inset, #edf0f8);
   border-radius: 4px;
 }
 .lag-track i {
@@ -160,8 +160,8 @@
   padding-bottom: 8px;
 }
 .lag-event[open] summary {
-  background: #f4f2ff;
-  color: #4737a1;
+  background: var(--accent-bg, #f4f2ff);
+  color: var(--link-text, #4737a1);
 }
 .lag-map-grid {
   grid-template-columns: 1.2fr 2.7fr 2.7fr 60px;
@@ -190,7 +190,7 @@
 }
 .lag-map:hover,
 .lag-event:not([open]) summary:hover {
-  background: #f8f9fd;
+  background: var(--inset, #f8f9fd);
 }
 .lag-method {
   font-size: 12px;
@@ -234,7 +234,7 @@
     width: auto;
     font-size: 11px;
     font-weight: 480;
-    color: #55647b;
+    color: var(--muted-text, #55647b);
     white-space: normal;
   }
   .lag-comparison {
@@ -248,7 +248,7 @@
   }
   .lag-day {
     border-radius: 10px;
-    background: #f6f7fb;
+    background: var(--inset, #f6f7fb);
     grid-template-columns: 1fr 1fr;
     align-items: start;
     gap: 8px;
@@ -268,7 +268,7 @@
     margin-right: 0;
   }
   .lag-track {
-    background: #e2e5f1;
+    background: var(--inset, #e2e5f1);
   }
   .lag-map {
     grid-template-columns: 1fr auto;

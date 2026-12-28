@@ -44,7 +44,7 @@
   display: block;
   font: 750 clamp(17px, 1.48vw, 23px) var(--display);
   letter-spacing: -0.025em;
-  color: #15223c;
+  color: var(--ink, #15223c);
 }
 .time-band {
   display: grid;
@@ -66,7 +66,7 @@
   display: block;
   border-radius: 6px;
   height: 9px;
-  background: #f0effa;
+  background: var(--accent-bg, #f0effa);
 }
 .time-band b {
   background: #7861f5;
@@ -78,7 +78,7 @@
   color: var(--accent);
 }
 button.time-band:hover {
-  background: #f6f5ff;
+  background: var(--accent-bg, #f6f5ff);
 }
 .time-note {
   margin: 0;
@@ -103,7 +103,7 @@ button.time-band:hover {
   color: var(--accent);
 }
 .time-compare:first-child b:last-child {
-  color: #008b75;
+  color: var(--positive, #008b75);
 }
 .time-compare + .time-note {
   margin-top: 12px;

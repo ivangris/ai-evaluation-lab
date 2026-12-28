@@ -18,10 +18,10 @@ import {
 import { cities, dateLabel, iso, num, pct, type Counts, type Report, type Summary } from './data'
 import { per10k, rateLabel } from './population'
 
-const purple = '#6744ed',
-  teal = '#00a68c',
-  amber = '#eb9022',
-  blue = '#3275f6'
+const purple = 'var(--chart-purple, #6744ed)',
+  teal = 'var(--chart-teal, #00a68c)',
+  amber = 'var(--chart-amber, #eb9022)',
+  blue = 'var(--chart-blue, #3275f6)'
 const metrics = [
   { label: 'Total requests', key: 'total', icon: Inbox, color: purple },
   { label: 'Closed requests', key: 'closed', icon: CircleCheck, color: teal },
@@ -124,7 +124,7 @@ export function Indicators({ r }: { r: Report }) {
           return (
             <section className="panel kpi" key={i}>
               <div className="metric-label">
-                <i style={{ background: color + '14', color }}>
+                <i style={{ background: 'color-mix(in srgb, currentColor 12%, transparent)', color }}>
                   <Icon size={17} />
                 </i>
                 {filteredNames[i]}
@@ -156,7 +156,7 @@ export function Indicators({ r }: { r: Report }) {
         return (
           <section className="panel kpi" key={key}>
             <div className="metric-label">
-              <i style={{ background: color + '14', color }}>
+              <i style={{ background: 'color-mix(in srgb, currentColor 12%, transparent)', color }}>
                 <Icon size={17} strokeWidth={2.1} />
               </i>
               {label}
@@ -231,7 +231,7 @@ export function Trends({
             : 'Previous period'
           : 'Current period',
       date,
-      color: i ? (second ? teal : '#abb4cc') : purple,
+      color: i ? (second ? teal : 'var(--chart-reference, #abb4cc)') : purple,
     }
   })
   const max = axis(Math.max(...series.flatMap((s) => s.values)))
@@ -451,7 +451,18 @@ export function Mix({ s, choose }: { s: Summary; choose: (v: string) => void }) 
     .map((p, i) => {
       const a = sum
       sum += (p.total * 100) / s.total.total
-      return colors[i] + ' ' + a + '% ' + (sum - 0.45) + '%, white ' + (sum - 0.45) + '% ' + sum + '%'
+      return (
+        colors[i] +
+        ' ' +
+        a +
+        '% ' +
+        (sum - 0.45) +
+        '%, var(--surface, white) ' +
+        (sum - 0.45) +
+        '% ' +
+        sum +
+        '%'
+      )
     })
     .join(',')
   const [hover, set] = useState(-1)

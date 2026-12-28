@@ -19,7 +19,7 @@
   color: var(--muted);
 }
 .drive-controls .drive-problem {
-  color: #9a4a07;
+  color: var(--warning, #9a4a07);
 }
 .drive-controls a,
 .drive-note a {
@@ -31,7 +31,7 @@
 .drive-submit {
   border-radius: 9px;
   padding: 10px 14px;
-  background: var(--accent);
+  background: var(--action, var(--accent));
   color: white;
   font-size: 13px;
   font-weight: 620;
@@ -40,7 +40,7 @@
   opacity: 0.74;
 }
 .drive-controls select {
-  background: white;
+  background: var(--surface, white);
   border: 1px solid var(--line);
   padding: 8px;
   border-radius: 8px;
@@ -72,11 +72,11 @@
 }
 .drive-metrics > [aria-pressed='true'] {
   border-color: #7467e9;
-  background: #f7f5ff;
-  color: #4521b2;
+  background: var(--accent-bg, #f7f5ff);
+  color: var(--link-text, #4521b2);
 }
 .drive-metrics button:hover {
-  background: #f7f5ff;
+  background: var(--accent-bg, #f7f5ff);
 }
 .drive-metrics b {
   width: 100%;
@@ -88,13 +88,13 @@
   letter-spacing: -0.04em;
 }
 .drive-metrics .less {
-  color: #007564;
+  color: var(--positive, #007564);
 }
 .drive-metrics .more {
-  color: #9c4905;
+  color: var(--warning, #9c4905);
 }
 .drive-metrics .same {
-  color: #465574;
+  color: var(--secondary, #465574);
 }
 .by-road .visit-list > button small {
   font-size: 11px;
@@ -114,7 +114,7 @@
   top: 8px;
   left: 8px;
   padding: 4px 7px;
-  background: white;
+  background: var(--surface, white);
   box-shadow: 0 1px 3px #bac6cd77;
   border-radius: 6px;
   pointer-events: none;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { LocateFixed, ZoomIn, Plus, Minus } from 'lucide-react'
-import { draw, getTiles, type Tile } from './Map'
+import { draw, getTiles, mapPalette, watchMapPalette, type Tile } from './Map'
 import { cities, num, type Dataset } from './data'
 import { nearby, type Recurring, type Spot, type Place } from './recurrence'
 
@@ -82,6 +82,7 @@ export function SpotMap(props: Props) {
       } else m.setView([city.lat, city.lon], zoom, { animate: false })
     }
     function paint() {
+      const ink = mapPalette()
       hint(undefined)
       const { h, month, selected } = fresh.current
       const { x: w, y: height } = m.getSize()
@@ -113,30 +114,19 @@ export function SpotMap(props: Props) {
         if (chosen) {
           const width = Math.abs(m.latLngToContainerPoint([spot.lat, spot.lon + d.grid[3]]).x - x)
           if (width > 19) {
-            ctx.strokeStyle = '#352181'
+            ctx.strokeStyle = ink.spotBorder
             ctx.lineWidth = 1.8
             ctx.setLineDash([4, 3])
             ctx.strokeRect(x - width / 2, y - width / 2, width, width)
             ctx.setLineDash([])
           }
-          dot(x, y, 16, '#35156235')
-          dot(x, y, 12, '#251559')
-          dot(x, y, 9, 'white')
-          dot(x, y, 6, value ? '#ff6a2e' : '#a9afbc')
+          dot(x, y, 16, ink.spotHalo)
+          dot(x, y, 12, ink.spotRing)
+          dot(x, y, 9, ink.spotCenter)
+          dot(x, y, 6, value ? ink.active : ink.inactive)
         } else {
-          dot(x, y, r + 0.6, '#ffffffaa')
-          dot(
-            x,
-            y,
-            r,
-            weight > 0.79
-              ? '#f6573cea'
-              : weight > 0.59
-                ? '#d33d9ee0'
-                : weight > 0.38
-                  ? '#7346e2da'
-                  : '#6556d5a1',
-          )
+          dot(x, y, r + 0.6, ink.spotEdge)
+          dot(x, y, r, ink.spots[weight > 0.79 ? 3 : weight > 0.59 ? 2 : weight > 0.38 ? 1 : 0])
         }
         points.push({ x, y, r, spot, value })
       }
@@ -160,6 +150,7 @@ export function SpotMap(props: Props) {
       return best
     }
     m.on('moveend', render)
+    const stopWatching = watchMapPalette(render)
     m.on('repaint', paint)
     m.on('mousemove', (e) => {
       const p = hit(e)
@@ -191,6 +182,7 @@ export function SpotMap(props: Props) {
     resize.observe(el)
     return () => {
       active = false
+      stopWatching()
       resize.disconnect()
       m.remove()
       map.current = null

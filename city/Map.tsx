@@ -21,17 +21,101 @@ export function getTiles(city: City) {
     )
   return atlas.get(city)!
 }
-const ramp = [
-  [82, 76, 243],
-  [87, 59, 234],
-  [127, 54, 240],
-  [204, 55, 203],
-  [248, 78, 122],
-  [255, 118, 63],
-  [255, 182, 54],
-  [255, 226, 78],
-]
+// The road hierarchy, labels and data layers share a palette across all
+// Leaflet canvases. Keep the underlying tile geometry cached on theme changes.
+const daylight = {
+  land: '#edf0f3',
+  park: '#cfe6d7',
+  water: '#a5d2f3',
+  rail: '#c5cbd5',
+  street: '#fff',
+  avenueEdge: '#d3d9e1',
+  avenue: '#fff',
+  highwayEdge: '#c5cdd8',
+  highway: '#fff',
+  boundary: '#9997ad',
+  labelHalo: 'rgba(255,255,255,.94)',
+  city: '#27324a',
+  town: '#495469',
+  district: '#687383',
+  clusterHalo: 'rgba(98,64,232,.16)',
+  cluster: '#6643e4',
+  clusterEdge: '#fff',
+  count: '#fff',
+  area: '#6641ea',
+  areaEdge: '#5b4ec6',
+  selection: '#3216a5',
+  path: '#5133ce',
+  pathEdge: '#fff',
+  spots: ['#6556d5a1', '#7346e2da', '#d33d9ee0', '#f6573cea'],
+  spotEdge: '#ffffffaa',
+  spotBorder: '#352181',
+  spotHalo: '#35156235',
+  spotRing: '#251559',
+  spotCenter: '#fff',
+  active: '#ff6a2e',
+  inactive: '#a9afbc',
+  heat: [
+    [82, 76, 243],
+    [87, 59, 234],
+    [127, 54, 240],
+    [204, 55, 203],
+    [248, 78, 122],
+    [255, 118, 63],
+    [255, 182, 54],
+    [255, 226, 78],
+  ],
+}
+const night: typeof daylight = {
+  land: '#101a2c',
+  park: '#153636',
+  water: '#194767',
+  rail: '#405167',
+  street: '#263750',
+  avenueEdge: '#112035',
+  avenue: '#384e6a',
+  highwayEdge: '#122039',
+  highway: '#516483',
+  boundary: '#68758e',
+  labelHalo: 'rgba(9,16,31,.96)',
+  city: '#f5f7ff',
+  town: '#d3dff1',
+  district: '#a5b7ce',
+  clusterHalo: '#a790ff36',
+  cluster: '#ae9dff',
+  clusterEdge: '#171c3e',
+  count: '#151335',
+  area: '#9680ff',
+  areaEdge: '#a49be4',
+  selection: '#ffffff',
+  path: '#b89fff',
+  pathEdge: '#10132d',
+  spots: ['#7c83eacb', '#ad83fff2', '#ff72baf2', '#ff7955f7'],
+  spotEdge: '#131c3bbf',
+  spotBorder: '#e2d9ff',
+  spotHalo: '#c8b7ff54',
+  spotRing: '#fff',
+  spotCenter: '#170f39',
+  active: '#ff934d',
+  inactive: '#8393ad',
+  heat: [
+    [99, 100, 239],
+    [117, 88, 246],
+    [134, 87, 251],
+    [189, 87, 241],
+    [255, 85, 160],
+    [255, 132, 76],
+    [255, 188, 71],
+    [255, 230, 107],
+  ],
+}
+export const mapPalette = () => (document.documentElement.dataset.theme === 'dark' ? night : daylight)
+export function watchMapPalette(repaint: () => void) {
+  window.addEventListener('cityscope-theme', repaint)
+  return () => window.removeEventListener('cityscope-theme', repaint)
+}
 function paintHeat(c: CanvasRenderingContext2D, pts: Point[], w: number, h: number, radius: number) {
+  const ramp = mapPalette().heat
   const a = document.createElement('canvas')
   a.width = Math.ceil(w)
   a.height = Math.ceil(h)
@@ -96,7 +180,8 @@ export function draw(
   canvas.style.height = h + 'px'
   const c = canvas.getContext('2d')!
   c.scale(ratio, ratio)
-  c.fillStyle = '#edf0f3'
+  const ink = mapPalette()
+  c.fillStyle = ink.land
   c.fillRect(0, 0, w, h)
   const size = map.getZoomScale(map.getZoom(), 12) * 256
   const origin = map.getPixelOrigin().add(map.containerPointToLayerPoint([0, 0]))
@@ -119,9 +204,9 @@ export function draw(
     c.beginPath()
     c.rect(-0.5, -0.5, 1025, 1025)
     c.clip()
-    c.fillStyle = '#cfe6d7'
+    c.fillStyle = ink.park
     c.fill(layers[0])
-    c.fillStyle = '#a5d2f3'
+    c.fillStyle = ink.water
     c.fill(layers[1])
     const stroke = (i: number, width: number, color: string) => {
       c.strokeStyle = color
@@ -129,15 +214,15 @@ export function draw(
       c.stroke(layers[i])
     }
     const k = Math.min(2.2, Math.max(0.82, Math.sqrt(size / 160)))
-    stroke(2, 1.1, '#a5d2f3')
-    stroke(7, 0.55, '#c5cbd5')
-    stroke(4, 0.84 * k, '#fff')
-    stroke(5, 2.4 * k, '#d3d9e1')
-    stroke(5, 1.5 * k, 'white')
-    stroke(6, 3.6 * k, '#c5cdd8')
-    stroke(6, 2.35 * k, '#fff')
+    stroke(2, 1.1, ink.water)
+    stroke(7, 0.55, ink.rail)
+    stroke(4, 0.84 * k, ink.street)
+    stroke(5, 2.4 * k, ink.avenueEdge)
+    stroke(5, 1.5 * k, ink.avenue)
+    stroke(6, 3.6 * k, ink.highwayEdge)
+    stroke(6, 2.35 * k, ink.highway)
     c.setLineDash([4 / unit, 3 / unit])
-    stroke(3, 1.1, '#9997ad')
+    stroke(3, 1.1, ink.boundary)
     c.restore()
     for (const [name, kind, pop, , mx, my] of names) {
       if (name.length > 26) continue
@@ -189,9 +274,9 @@ export function draw(
     taken.push([x, y, half])
     c.lineWidth = large ? 3.5 : 2.8
     c.lineJoin = 'round'
-    c.strokeStyle = 'rgba(255,255,255,.94)'
+    c.strokeStyle = ink.labelHalo
     c.strokeText(text, x, y)
-    c.fillStyle = large ? '#27324a' : local ? '#495469' : '#687383'
+    c.fillStyle = large ? ink.city : local ? ink.town : ink.district
     c.fillText(text, x, y)
   }
   if (!heat)
@@ -200,18 +285,18 @@ export function draw(
       obj.y /= obj.value
       points.push(obj)
       const radius = Math.min(21, 8 + Math.log10(obj.value) * 3.6)
-      c.fillStyle = 'rgba(98,64,232,.16)'
+      c.fillStyle = ink.clusterHalo
       c.beginPath()
       c.arc(obj.x, obj.y, radius + 4, 0, Math.PI * 2)
       c.fill()
       c.beginPath()
       c.arc(obj.x, obj.y, radius, 0, Math.PI * 2)
-      c.fillStyle = '#6643e4'
+      c.fillStyle = ink.cluster
       c.fill()
-      c.strokeStyle = '#fff'
+      c.strokeStyle = ink.clusterEdge
       c.lineWidth = 1.4
       c.stroke()
-      c.fillStyle = '#fff'
+      c.fillStyle = ink.count
       c.font = 'bold 11px Inter Variable, sans-serif'
       c.fillText(String(obj.value), obj.x, obj.y)
     }
@@ -292,9 +377,7 @@ export function RequestMap({
     let current = true,
       tiles: Tile[] = [],
       pts: Point[] = []
-    const paint = () => {
-      pick(null)
-      hint(null)
+    const repaint = () => {
       pts = draw(
         map,
         canvas,
@@ -302,6 +385,12 @@ export function RequestMap({
         areas ? { ...active.current.summary, cells: [] } : active.current.summary,
         active.current.heat,
       )
+    }
+    const stopWatching = watchMapPalette(repaint)
+    const paint = () => {
+      pick(null)
+      hint(null)
+      repaint()
     }
     const nearest = (pt: L.Point) => {
       let min = active.current.heat ? 22 : 23,
@@ -361,6 +450,7 @@ export function RequestMap({
     observer.observe(el)
     return () => {
       current = false
+      stopWatching()
       observer.disconnect()
       map.remove()
       instance.current = null
@@ -370,6 +460,11 @@ export function RequestMap({
     const map = instance.current
     if (!areas || !map) return
     const group = L.layerGroup().addTo(map)
+    const polygons: { poly: L.Polygon; selected: boolean }[] = []
+    function colors(selected: boolean) {
+      const ink = mapPalette()
+      return { color: selected ? ink.selection : ink.areaEdge, fillColor: ink.area }
+    }
     const max = Math.max(1, ...areas.counts.slice(1))
     for (const feature of areas.boundaries.features) {
       const { district: id, label } = feature.properties
@@ -379,13 +474,13 @@ export function RequestMap({
         feature.geometry.coordinates.map((ring) => ring.map(([lng, lat]) => L.latLng(lat, lng))),
         {
           weight: selected ? 3 : 1.6,
-          color: selected ? '#3216a5' : '#5b4ec6',
-          fillColor: '#6641ea',
+          ...colors(selected),
           fillOpacity: opacity,
           className: 'area-boundary d' + id,
           smoothFactor: 0.45,
         },
       ).addTo(group)
+      polygons.push({ poly, selected })
       const title = 'District ' + id + ' · ' + num(areas.counts[id]) + ' requests'
       const select = () => areas.choose(id)
       poly
@@ -407,7 +502,11 @@ export function RequestMap({
         .on('click', select)
       if (selected) poly.bringToFront()
     }
+    const stopWatching = watchMapPalette(() => {
+      for (const { poly, selected } of polygons) poly.setStyle(colors(selected))
+    })
     return () => {
+      stopWatching()
       map.removeLayer(group)
     }
   }, [areas, large])

@@ -1,0 +1,277 @@
+:root {
+  color-scheme: light;
+}
+.live {
+  white-space: nowrap;
+}
+.live svg {
+  margin-left: -4px;
+}
+.live:hover:not(:disabled) {
+  color: var(--positive, #077254);
+  box-shadow: 0 0 0 2px currentColor;
+}
+.live.pending:hover:not(:disabled) {
+  color: var(--secondary, #444e69);
+}
+.feed-info {
+  font-size: 13px;
+  line-height: 1.55;
+  gap: 14px;
+}
+.toolbar .feed-info p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0;
+  color: var(--secondary, #555e75);
+}
+.feed-count,
+.feed-dates {
+  display: grid;
+  gap: 6px;
+}
+.feed-count {
+  background: var(--inset, #f4f6fb);
+  border-radius: 12px;
+  padding: 15px 18px;
+}
+.feed-count span,
+.feed-dates span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.feed-count strong {
+  font: 770 25px var(--display);
+  letter-spacing: -0.035em;
+}
+.feed-count small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.feed-dates {
+  border-top: 1px solid var(--line);
+  padding: 14px 0 0;
+}
+.feed-dates b {
+  font-size: 16px;
+}
+.feed-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.feed-actions a {
+  color: var(--accent);
+  gap: 5px;
+  font-weight: 600;
+}
+.feed-actions .small {
+  height: 34px;
+  padding-inline: 10px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0b1120;
+  --surface: #141e31;
+  --inset: #1e2a41;
+  --map-bg: #101a2c;
+  --line: #2b3750;
+  --edge: #35435e;
+  --ink: #f2f5ff;
+  --secondary: #cad4e8;
+  --muted: #a6b4ce;
+  --muted-text: #afbed6;
+  --accent: #ad9aff;
+  --action: #6743dc;
+  --accent-bg: #2a2750;
+  --accent-edge: #655b99;
+  --link-text: #bcafff;
+  --positive: #57e0bf;
+  --positive-bg: #103b39;
+  --negative: #ff96a5;
+  --negative-bg: #482535;
+  --warning: #ffc370;
+  --warning-bg: #443226;
+  --chart-purple: #a08afe;
+  --chart-teal: #36ceb4;
+  --chart-amber: #ffb658;
+  --chart-blue: #6aa9ff;
+  --chart-reference: #798ba8;
+  --credit-bg: #10192ae6;
+  --backdrop: #050914ba;
+  --chart-guide: #303e57;
+  accent-color: var(--action);
+}
+:root[data-theme='dark'] header {
+  background: #10192a;
+}
+:root[data-theme='dark'] .brand img {
+  filter: brightness(1.45);
+}
+:root[data-theme='dark'] .panel {
+  box-shadow: 0 2px 7px #0608141f;
+}
+:root[data-theme='dark'] .controls button.primary {
+  border-color: #7957ef;
+}
+:root[data-theme='dark'] .seg button[aria-pressed='true'],
+:root[data-theme='dark'] .view-toggle button[aria-pressed='true'] {
+  background: #383261;
+  color: #e1daff;
+}
+:root[data-theme='dark'] :is(input, select, option) {
+  color-scheme: dark;
+}
+:root[data-theme='dark'] input::placeholder {
+  color: #9faeca;
+}
+:root[data-theme='dark'] .leaflet-tooltip {
+  background: var(--surface);
+  border-color: var(--edge);
+  color: var(--ink);
+}
+:root[data-theme='dark'] .leaflet-tooltip-top::before {
+  border-top-color: var(--surface);
+}
+:root[data-theme='dark'] .leaflet-tooltip-right::before {
+  border-right-color: var(--surface);
+}
+:root[data-theme='dark'] .leaflet-tooltip-left::before {
+  border-left-color: var(--surface);
+}
+:root[data-theme='dark'] .leaflet-tooltip-bottom::before {
+  border-bottom-color: var(--surface);
+}
+:root[data-theme='dark']
+  :is(.map-detail, .map-tools > *, .heat-key, .spot-hover, .map-note, .city-menu, dialog) {
+  background-color: #19253b;
+  box-shadow:
+    0 6px 20px #040b1c57,
+    0 0 0 1px #384969;
+}
+:root[data-theme='dark'] .heat-key span {
+  background: linear-gradient(90deg, #6364ef, #8657fb, #bd57f1, #ff55a0, #ff844c, #ffe66b);
+}
+:root[data-theme='dark'] .hot-map .spot-key i {
+  background: linear-gradient(90deg, #7c83ea, #ad83ff, #ff72ba, #ff7955);
+}
+:root[data-theme='dark'] .area-key i {
+  background: linear-gradient(90deg, #272852, #7465c8);
+}
+:root[data-theme='dark'] .district-number.leaflet-marker-icon {
+  border-color: #a398f9;
+  color: #efeaff;
+}
+:root[data-theme='dark'] .district-number.leaflet-marker-icon:is(.active, :hover) {
+  background: #6b46ed;
+  border-color: white;
+}
+:root[data-theme='dark'] .chart-tip {
+  background: #0c1426;
+  box-shadow: 0 0 0 1px var(--edge);
+}
+:root[data-theme='dark'] .week-track i,
+:root[data-theme='dark'] .outlook-bars i {
+  background: linear-gradient(#9786f1, #5a4ca6);
+}
+:root[data-theme='dark'] button[aria-pressed='true'] :is(.week-track i, .outlook-bars i) {
+  background: linear-gradient(#c7b9ff, #9875ff);
+}
+:root[data-theme='dark'] .grid-line {
+  border-color: var(--chart-guide);
+}
+:root[data-theme='dark'] .visit-map button {
+  border-color: #d4cbff;
+}
+.utilities {
+  gap: 13px;
+}
+.utilities button {
+  white-space: nowrap;
+}
+.theme-button,
+.utilities .help {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  padding: 0;
+}
+.theme-button:is(:hover, :focus-visible),
+.utilities .help:hover {
+  background: var(--inset, #f1f3f8);
+  border-color: var(--line);
+}
+.theme-button {
+  background: var(--inset, #f1f3f8);
+  color: var(--secondary, #4e5870);
+}
+.header-inner {
+  gap: clamp(24px, 4vw, 64px);
+}
+@media (min-width: 851px) {
+  nav a {
+    white-space: nowrap;
+  }
+  nav {
+    gap: clamp(13px, 1.85vw, 33px);
+  }
+}
+@media (min-width: 851px) and (max-width: 1280px) {
+  .header-inner {
+    gap: clamp(14px, 2.1vw, 25px);
+  }
+  .utilities {
+    gap: 7px;
+  }
+  nav {
+    gap: clamp(12px, 1.6vw, 19px);
+  }
+}
+@media (min-width: 851px) and (max-width: 1140px) {
+  .utilities .source-link {
+    font-size: 0;
+    gap: 0;
+    width: 30px;
+    height: 32px;
+  }
+}
+@media (min-width: 851px) and (max-width: 1010px) {
+  nav a {
+    font-size: 13px;
+    gap: 5px;
+  }
+  nav a svg {
+    width: 15px;
+  }
+  nav {
+    gap: 13px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .brand img {
+    width: 29px;
+    height: 29px;
+  }
+}
+@media (max-width: 850px) {
+  .header-inner {
+    gap: 0;
+  }
+}
+@media (max-width: 450px) {
+  .utilities {
+    gap: 6px;
+  }
+  .utilities .source-link {
+    font-size: 0;
+    gap: 0;
+    width: 30px;
+    height: 32px;
+  }
+}
