@@ -119,7 +119,7 @@ export function recurring(d: Dataset, f: Selection) {
   return { months, list, best, mapped, unmapped, threshold, monthScale }
 }
 export type Recurring = ReturnType<typeof recurring>
-export function nearby(s: Spot, places: Place[]) {
+export function nearby(s: Pick<Spot, 'lat' | 'lon' | 'id'>, places: Place[]) {
   let label = '',
     least = 2.5 ** 2
   const lonScale = Math.cos((s.lat * Math.PI) / 180) * 111.32

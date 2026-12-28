@@ -1,0 +1,302 @@
+{
+  "cities": {
+    "elpaso": {
+      "url": "https://forecast.weather.gov/MapClick.php?lat=31.818&lon=-106.394",
+      "issued": "2026-12-27T18:26:44+00:00",
+      "checked": "2026-12-28T03:45:33+00:00",
+      "cached": false,
+      "days": [
+        {
+          "date": "2026-12-28",
+          "precipChance": 0,
+          "windMph": 14,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "precipChance": 0,
+          "windMph": 9,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2026-12-30",
+          "precipChance": 0,
+          "windMph": 10,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "precipChance": 0,
+          "windMph": 1,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2027-01-01",
+          "precipChance": 12,
+          "windMph": 5,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2027-01-02",
+          "precipChance": 53,
+          "windMph": 24,
+          "precipIn": {
+            "low": 0.07,
+            "high": 0.07
+          }
+        }
+      ]
+    },
+    "austin": {
+      "url": "https://forecast.weather.gov/MapClick.php?lat=30.306&lon=-97.742",
+      "issued": "2026-12-27T23:42:21+00:00",
+      "checked": "2026-12-28T03:45:32+00:00",
+      "cached": false,
+      "days": [
+        {
+          "date": "2026-12-28",
+          "precipChance": 0,
+          "windMph": 5,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "precipChance": 0,
+          "windMph": 5,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2026-12-30",
+          "precipChance": 0,
+          "windMph": 10,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "precipChance": 0,
+          "windMph": 10,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2027-01-01",
+          "precipChance": 3,
+          "windMph": 10,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2027-01-02",
+          "precipChance": 23,
+          "windMph": 15,
+          "precipIn": {
+            "low": 0.02,
+            "high": 0.02
+          }
+        }
+      ]
+    },
+    "dc": {
+      "url": "https://forecast.weather.gov/MapClick.php?lat=38.9&lon=-77.01",
+      "issued": "2026-12-28T02:53:33+00:00",
+      "checked": "2026-12-28T03:45:33+00:00",
+      "cached": false,
+      "days": [
+        {
+          "date": "2026-12-28",
+          "precipChance": 100,
+          "windMph": 28,
+          "precipIn": {
+            "low": 1.93,
+            "high": 2.01
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "precipChance": 7,
+          "windMph": 15,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.01
+          }
+        },
+        {
+          "date": "2026-12-30",
+          "precipChance": 7,
+          "windMph": 13,
+          "precipIn": null
+        },
+        {
+          "date": "2026-12-31",
+          "precipChance": 0,
+          "windMph": 6,
+          "precipIn": null
+        },
+        {
+          "date": "2027-01-01",
+          "precipChance": 11,
+          "windMph": 5,
+          "precipIn": null
+        },
+        {
+          "date": "2027-01-02",
+          "precipChance": 11,
+          "windMph": 8,
+          "precipIn": null
+        }
+      ]
+    },
+    "houston": {
+      "url": "https://forecast.weather.gov/MapClick.php?lat=29.795&lon=-95.385",
+      "issued": "2026-12-28T00:20:28+00:00",
+      "checked": "2026-12-28T03:45:33+00:00",
+      "cached": false,
+      "days": [
+        {
+          "date": "2026-12-28",
+          "precipChance": 0,
+          "windMph": 5,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "precipChance": 0,
+          "windMph": 5,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2026-12-30",
+          "precipChance": 1,
+          "windMph": 5,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "precipChance": 2,
+          "windMph": 5,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2027-01-01",
+          "precipChance": 8,
+          "windMph": 10,
+          "precipIn": {
+            "low": 0.0,
+            "high": 0.0
+          }
+        },
+        {
+          "date": "2027-01-02",
+          "precipChance": 24,
+          "windMph": 20,
+          "precipIn": {
+            "low": 0.01,
+            "high": 0.01
+          }
+        }
+      ]
+    },
+    "sf": {
+      "url": "https://forecast.weather.gov/MapClick.php?lat=37.756&lon=-122.438",
+      "issued": "2026-12-28T02:31:19+00:00",
+      "checked": "2026-12-28T03:45:34+00:00",
+      "cached": false,
+      "days": [
+        {
+          "date": "2026-12-28",
+          "precipChance": 100,
+          "windMph": 15,
+          "precipIn": {
+            "low": 0.77,
+            "high": 0.81
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "precipChance": 100,
+          "windMph": 31,
+          "precipIn": {
+            "low": 1.56,
+            "high": 1.91
+          }
+        },
+        {
+          "date": "2026-12-30",
+          "precipChance": 98,
+          "windMph": 26,
+          "precipIn": {
+            "low": 0.83,
+            "high": 1.45
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "precipChance": 99,
+          "windMph": 23,
+          "precipIn": {
+            "low": 0.83,
+            "high": 1.39
+          }
+        },
+        {
+          "date": "2027-01-01",
+          "precipChance": 96,
+          "windMph": 16,
+          "precipIn": {
+            "low": 0.42,
+            "high": 0.71
+          }
+        },
+        {
+          "date": "2027-01-02",
+          "precipChance": 36,
+          "windMph": 15,
+          "precipIn": {
+            "low": 0.03,
+            "high": 0.08
+          }
+        }
+      ]
+    }
+  }
+}

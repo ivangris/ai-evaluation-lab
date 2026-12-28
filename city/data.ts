@@ -83,6 +83,7 @@ export type Selection = {
   vs?: string
   district?: number
   normalized?: boolean
+  outlook?: 'week' | 'season' | 'rain'
   hotCell?: string
   hotZone?: number
   hotSpan?: string

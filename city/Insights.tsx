@@ -46,7 +46,10 @@ import {
   type Focus,
 } from './findings'
 import { Trends } from './Charts'
-import { WeatherLag } from './WeatherLag.tsx'
+import { WorkAreas } from './WorkAreas'
+import { Outlook } from './Outlook'
+import { isRainService } from './weatherLag.ts'
+import { popular, largestChanges, type Conditions, type Forecast } from './projections'
 import { Timing } from './Timing'
 import { RequestMap } from './Map'
 import { eventComparison } from './findings'
@@ -59,7 +62,6 @@ const goTitle = () =>
     top: 0,
     behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
   })
-const topics = ['Traffic Signal', 'Pothole', 'Overgrown Grass/Weeds/Trash', 'Noise Complaint']
 type Jump = (start: string, end?: string, vs?: string) => void
 type Ctx = ReturnType<typeof context>
 
@@ -80,8 +82,30 @@ export function Highlights({
         <span>
           <Sparkles size={17} /> City highlights
         </span>
-        <a href="#insights">
-          Explore insights <ArrowRight size={14} />
+        <a
+          href={
+            '?' +
+            new URLSearchParams({
+              city: r.current.d.city,
+              ...(r.current.f.service ? { service: r.current.f.service } : {}),
+            }) +
+            '#insights'
+          }
+        >
+          What changed <ArrowRight size={14} />
+        </a>
+        <a
+          href={
+            '?' +
+            new URLSearchParams({
+              city: r.current.d.city,
+              view: 'week',
+              ...(r.current.f.service ? { service: r.current.f.service } : {}),
+            }) +
+            '#insights'
+          }
+        >
+          Plan ahead <ArrowRight size={14} />
         </a>
       </div>
       <div className="story-set">
@@ -126,7 +150,26 @@ function sourceRain(c: Ctx) {
 }
 const rainText = (v: number | 'T' | null) =>
   v === null ? 'Unavailable' : v === 'T' ? 'Trace' : v.toFixed(2) + ' in'
-function Evidence({ a, b, station, jump }: { a: Ctx; b: Ctx | null; station?: Station; jump: Jump }) {
+function Evidence({
+  a,
+  b,
+  station,
+  jump,
+  wind,
+}: {
+  wind?: Conditions['wind']
+  a: Ctx
+  b: Ctx | null
+  station?: Station
+  jump: Jump
+}) {
+  const windy = (day: string) => (wind?.speeds[day] != null ? wind.speeds[day] + ' mph' : 'Unavailable')
+  const windPeak = (p: Ctx) => {
+    const records = p.days
+      .filter((d) => wind?.speeds[d.date] != null)
+      .sort((a, b) => wind!.speeds[b.date] - wind!.speeds[a.date])
+    return records.length ? windy(records[0].date) + ' · ' + dateLabel(records[0].date) : '—'
+  }
   const adjusted = b && adjustedBase(a, b)
   const volume = a.days.reduce((v, d) => v + d.n, 0)
   const before = preceding(station, a.peak.date)
@@ -136,8 +179,7 @@ function Evidence({ a, b, station, jump }: { a: Ctx; b: Ctx | null; station?: St
     ['Federal holidays', (p) => String(p.holidays.length)],
     ['Precipitation', sourceRain],
     ['Measurable days', (p) => (p.missing ? '—' : num(p.wet.length))],
-    ['Reports per wet day', (p) => (p.missing || p.wet.length < 3 ? '—' : p.wetAvg!.toFixed(1))],
-    ['Reports per dry day', (p) => (p.missing || p.dry.length < 3 ? '—' : p.dryAvg!.toFixed(1))],
+    ['Peak 2-min wind', windPeak],
   ]
   const holidays = [...a.holidays, ...(b?.holidays || [])]
   return (
@@ -156,6 +198,9 @@ function Evidence({ a, b, station, jump }: { a: Ctx; b: Ctx | null; station?: St
             <div>
               Previous three days <b>{before || 'Unavailable'}</b>
             </div>
+            <div>
+              Peak 2-min wind <b>{windy(a.peak.date)}</b>
+            </div>
             {b && (
               <>
                 <b>{fullDate(b.peak.date)}</b>
@@ -164,6 +209,9 @@ function Evidence({ a, b, station, jump }: { a: Ctx; b: Ctx | null; station?: St
                 </div>
                 <div>
                   Previous three days <b>{preceding(station, b.peak.date) || 'Unavailable'}</b>
+                </div>
+                <div>
+                  Peak 2-min wind <b>{windy(b.peak.date)}</b>
                 </div>
               </>
             )}
@@ -206,10 +254,13 @@ function Evidence({ a, b, station, jump }: { a: Ctx; b: Ctx | null; station?: St
                 <ChevronRight size={14} />
               </button>
             )}
-            <p className="sub-note">
-              Daily averages require three wet or dry days and full coverage. Trace days count toward
-              neither average.
-            </p>
+            {wind && (
+              <p className="sub-note">
+                Wind readings available for{' '}
+                {a.days.filter((day) => wind.speeds[day.date] != null).length} of {a.days.length}{' '}
+                selected days.
+              </p>
+            )}
           </>
         )}
         {holidays.length > 0 && (
@@ -226,6 +277,15 @@ function Evidence({ a, b, station, jump }: { a: Ctx; b: Ctx | null; station?: St
             Federal observances
           </a>{' '}
           can differ from local closures.{' '}
+          {wind && (
+            <>
+              Wind · {wind.name} (
+              <a href={wind.url} target="_blank" rel="noreferrer">
+                NOAA
+              </a>
+              ).{' '}
+            </>
+          )}
           {station ? (
             <>
               <a href={station.url} target="_blank" rel="noreferrer">
@@ -634,10 +694,23 @@ type Props = {
   events: EventRecord[]
   notices: Notice[]
   station?: Station
+  forecast?: Forecast
+  conditions?: Conditions
   mode: string
   setMode: (s: string) => void
 }
-export function InsightPage({ info, f, update, events, notices, station, mode, setMode }: Props) {
+export function InsightPage({
+  info,
+  f,
+  update,
+  events,
+  notices,
+  station,
+  mode,
+  setMode,
+  forecast,
+  conditions,
+}: Props) {
   const { actual: s, reference: b, dates, n } = info
   const { d } = s
   const [other, show] = useState(false)
@@ -665,174 +738,260 @@ export function InsightPage({ info, f, update, events, notices, station, mode, s
     select({
       ...f,
       focus: { start, end },
+      outlook: undefined,
       vs: vs || (yearly ? 'year' : start === end ? 'weekdays' : 'previous'),
     })
     goTitle()
   }
-  const service = (name: string) => select({ ...f, service: name, group: '' })
+  const top = useMemo(
+    () =>
+      popular(
+        d,
+        f.outlook ? Math.max(0, d.days.length - 90) : s.f.start,
+        f.outlook ? d.days.length - 1 : s.f.end,
+      ),
+    [d, s.f.start, s.f.end, f.outlook],
+  )
+  function changeView(outlook: Selection['outlook'], name = f.service) {
+    const next = outlook === 'rain' && !isRainService(d.city, name) ? 'week' : outlook
+    select({
+      ...f,
+      outlook: next,
+      status: next ? 'total' : f.status,
+      service: name,
+      group: name === f.service ? f.group : '',
+    })
+  }
+  const service = (name: string) => changeView(f.outlook, name)
+  const drivers = !f.service && b ? largestChanges(d, s.byType, b.byType) : []
   const short = f.service || f.group || 'All service requests'
   const mapped = other && b ? b : s
   return (
     <div className="stack insight-page">
-      <section className="panel summary-head">
-        <div className="insight-main">
-          <div>
-            <label className="pick-service">
-              <span>{short}</span>
-              <ChevronDown size={18} />
-              <select
-                aria-label="Insight service"
-                value={f.service}
-                onChange={(e) => service(e.target.value)}
-              >
-                <option value="">All service requests</option>
-                {d.types
-                  .map((t) => t[0])
-                  .sort()
-                  .map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-              </select>
-            </label>
-            <div className="summary-data">
-              <strong>
-                {num(s.total.total)} {s.total.total === 1 ? 'report' : 'reports'}
-              </strong>
-              {b && (
-                <span>
-                  {both ? <b>{change(s.total.total, b.total.total)} </b> : null}vs. {num(b.total.total)}
-                </span>
-              )}
-              {vsCity && <span>{vsCity}</span>}
-            </div>
-          </div>
-          <PeriodControl info={info} update={select} f={f} key={dates.start + dates.end} />
-        </div>
-        {info.expired && (
-          <p className="note">
-            That date is outside the available record. Showing the reporting period.
-          </p>
-        )}
-        {a.peak.n > 0 && (
-          <p className="finding-line">
-            <b>{dateLabel(a.peak.date, true)}</b> had {num(a.peak.n)}{' '}
-            {a.peak.n === 1 ? 'report' : 'reports'}
-            {peakCell && peakCell.total > 1
-              ? ', including ' + num(peakCell.total) + ' in one 500 m grid cell'
-              : ''}
-            .
-            {peakRain && parseFloat(peakRain) >= 0.1
-              ? ' The station recorded ' + peakRain + ' of precipitation in the preceding three days.'
-              : ''}
-            {s.total.open > 0 && f.status === 'total'
-              ? ' Across the selected period, ' +
-                num(s.total.open) +
-                ' ' +
-                (s.total.open === 1 ? 'report was' : 'reports were') +
-                ' marked open.'
-              : ''}
-          </p>
-        )}
-        {!both && b && f.service && (
-          <p className="note">
-            Missing reports can reflect a change in how the city names or records this service.
-          </p>
-        )}
-        <div className="insight-shortcuts">
-          {d.city === 'elpaso' &&
-            topics
-              .filter((t) => d.types.some((p) => p[0] === t))
-              .map((t, i) => (
-                <button key={t} aria-pressed={t === f.service} onClick={() => service(t)}>
-                  {['Traffic signals', 'Potholes', 'Grass & weeds', 'Noise'][topics.indexOf(t)]}
+      <section className="panel plan-switch">
+        <div className="plan-nav">
+          <div className="view-toggle">
+            {(
+              [
+                ['', 'What changed'],
+                ['week', 'Next 7 days'],
+                ['season', 'Seasons & holidays'],
+                ['rain', 'After rain'],
+              ] as const
+            )
+              .filter(([key]) => key !== 'rain' || isRainService(d.city, f.service))
+              .map(([key, label]) => (
+                <button
+                  key={key}
+                  aria-pressed={(f.outlook || '') === key}
+                  onClick={() => changeView(key || undefined)}
+                >
+                  {label}
                 </button>
               ))}
-          {f.focus && (
-            <button onClick={() => select({ ...f, focus: undefined, vs: undefined })}>
-              <RotateCcw size={13} />
-              Back to {f.end - f.start + 1} days
-            </button>
-          )}
-          {n > 1 && a.peak.n > 0 && (
-            <button onClick={() => jump(a.peak.date)}>
-              <MapPin size={14} />
-              Peak · {dateLabel(a.peak.date)} · {num(a.peak.n)}
-            </button>
-          )}
+          </div>
+          <label className="pick-service">
+            <span>{short}</span>
+            <ChevronDown size={18} />
+            <select
+              aria-label="Insight service"
+              value={f.service}
+              onChange={(e) => service(e.target.value)}
+            >
+              <option value="">All service requests</option>
+              {d.types
+                .map((t) => t[0])
+                .sort()
+                .map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+            </select>
+          </label>
+        </div>
+        <div className="popular">
+          <span
+            title={f.outlook ? 'By volume in the latest 90 days' : 'By volume in the selected period'}
+          >
+            Top 5
+          </span>
           <button
+            aria-pressed={!f.service && !f.group}
             onClick={() =>
-              document.getElementById('weather-lag')?.scrollIntoView({ behavior: 'smooth' })
+              select({
+                ...f,
+                service: '',
+                group: '',
+                outlook: f.outlook === 'rain' ? 'week' : f.outlook,
+              })
             }
           >
-            Weather sensitivity
+            All services
           </button>
-          <button
-            onClick={() => document.getElementById('timing')?.scrollIntoView({ behavior: 'smooth' })}
-          >
-            Service timing
-          </button>
-          <a
-            href="#history-chart"
-            onClick={(e) => {
-              e.preventDefault()
-              document.getElementById('history-chart')?.scrollIntoView({ behavior: 'smooth' })
-            }}
-          >
-            Monthly patterns <ChevronRight size={14} />
-          </a>
+          {top.map(({ name, n }) => (
+            <button
+              key={name}
+              onClick={() => service(name)}
+              aria-pressed={f.service === name}
+              title={name + ' · ' + num(n) + ' reports'}
+            >
+              {name}
+            </button>
+          ))}
         </div>
       </section>
-      <div className={'panels insight-top ' + (big ? 'expanded' : '')}>
-        <div className="mapped-period">
-          <div className="map-window">
-            <b>Map period</b>
-            <div className="seg">
-              <button aria-pressed={!other || !b} onClick={() => show(false)}>
-                {spanLabel(dates)}
-              </button>
-              {b && (
-                <button aria-pressed={other} onClick={() => show(true)}>
-                  {spanLabel(dateWindowOf(b))}
+      {f.outlook ? (
+        <Outlook
+          key={f.service + f.outlook}
+          s={s}
+          station={station}
+          conditions={conditions}
+          forecast={forecast}
+          jump={jump}
+          change={changeView}
+        />
+      ) : (
+        <>
+          <section className="panel summary-head">
+            <div className="insight-main">
+              <div>
+                <div className="summary-data">
+                  <strong>
+                    {num(s.total.total)} {s.total.total === 1 ? 'report' : 'reports'}
+                  </strong>
+                  {b && (
+                    <span>
+                      {both ? <b>{change(s.total.total, b.total.total)} </b> : null}vs.{' '}
+                      {num(b.total.total)}
+                    </span>
+                  )}
+                  {vsCity && <span>{vsCity}</span>}
+                </div>
+              </div>
+              <PeriodControl info={info} update={select} f={f} key={dates.start + dates.end} />
+            </div>
+            {info.expired && (
+              <p className="note">
+                That date is outside the available record. Showing the reporting period.
+              </p>
+            )}
+            {a.peak.n > 0 && (
+              <p className="finding-line">
+                <b>{dateLabel(a.peak.date, true)}</b> had {num(a.peak.n)}{' '}
+                {a.peak.n === 1 ? 'report' : 'reports'}
+                {peakCell && peakCell.total > 1
+                  ? ', including ' + num(peakCell.total) + ' in one 500 m grid cell'
+                  : ''}
+                .
+                {isRainService(d.city, f.service) && peakRain && parseFloat(peakRain) >= 0.1
+                  ? ' The station recorded ' +
+                    peakRain +
+                    ' of precipitation in the preceding three days.'
+                  : ''}
+                {drivers[0] && b
+                  ? ' ' +
+                    drivers[0].service +
+                    ' had the largest ' +
+                    (drivers[0].diff > 0 ? 'increase' : 'decrease') +
+                    ' with ' +
+                    num(Math.abs(drivers[0].diff)) +
+                    (drivers[0].diff > 0 ? ' more' : ' fewer') +
+                    ' reports.'
+                  : ''}
+                {n === 1 && conditions?.wind?.speeds[a.peak.date] != null
+                  ? ' Peak two-minute wind was ' +
+                    conditions.wind.speeds[a.peak.date] +
+                    ' mph at ' +
+                    conditions.wind.name +
+                    '.'
+                  : ''}
+              </p>
+            )}
+            {!both && b && f.service && (
+              <p className="note">
+                Missing reports can reflect a change in how the city names or records this service.
+              </p>
+            )}
+            <div className="insight-shortcuts">
+              {drivers.map((x) => (
+                <button key={x.service} onClick={() => service(x.service)}>
+                  {x.service}{' '}
+                  <strong>
+                    {x.diff > 0 ? '+' : ''}
+                    {num(x.diff)}
+                  </strong>
+                </button>
+              ))}
+              {f.focus && (
+                <button onClick={() => select({ ...f, focus: undefined, vs: undefined })}>
+                  <RotateCcw size={13} />
+                  Back to {f.end - f.start + 1} days
                 </button>
               )}
+              {n > 1 && a.peak.n > 0 && (
+                <button onClick={() => jump(a.peak.date)}>
+                  <MapPin size={14} />
+                  Peak · {dateLabel(a.peak.date)} · {num(a.peak.n)}
+                </button>
+              )}
+
+              <a
+                href="#history-chart"
+                onClick={(e) => {
+                  e.preventDefault()
+                  document.getElementById('history-chart')?.scrollIntoView({ behavior: 'smooth' })
+                }}
+              >
+                Monthly patterns <ChevronRight size={14} />
+              </a>
             </div>
+          </section>
+          <WorkAreas s={s} />
+          <div className={'panels insight-top ' + (big ? 'expanded' : '')}>
+            <div className="mapped-period">
+              <div className="map-window">
+                <b>Map period</b>
+                <div className="seg">
+                  <button aria-pressed={!other || !b} onClick={() => show(false)}>
+                    {spanLabel(dates)}
+                  </button>
+                  {b && (
+                    <button aria-pressed={other} onClick={() => show(true)}>
+                      {spanLabel(dateWindowOf(b))}
+                    </button>
+                  )}
+                </div>
+              </div>
+              <RequestMap
+                key={mapped.f.start + ':' + mapped.f.end + f.service}
+                summary={mapped}
+                mode={mode}
+                setMode={setMode}
+                large={big}
+                hotspot
+                onExpand={() => enlarge(!big)}
+              />
+              <div className="coverage">
+                {num(mapped.mapped)} of {num(mapped.total.total)} mapped
+              </div>
+            </div>
+            {n === 1 ? (
+              <SingleDay a={a} b={base} jump={jump} station={station} />
+            ) : b ? (
+              <Trends r={{ current: s, prior: b }} inspect={jump} key={dates.start} />
+            ) : (
+              <Trends r={{ current: s, prior: s }} inspect={jump} solo key={dates.start} />
+            )}
           </div>
-          <RequestMap
-            key={mapped.f.start + ':' + mapped.f.end + f.service}
-            summary={mapped}
-            mode={mode}
-            setMode={setMode}
-            large={big}
-            hotspot
-            onExpand={() => enlarge(!big)}
-          />
-          <div className="coverage">
-            {num(mapped.mapped)} of {num(mapped.total.total)} mapped
+          <div className="panels insight-lower" id="history-chart">
+            <div className="stack">
+              <HistoryPanel series={h} selected={dates} station={station} jump={jump} />
+              <Evidence a={a} b={base} station={station} wind={conditions?.wind} jump={jump} />
+            </div>
+            <Timeline events={events} notices={notices} a={a} b={base} s={s} jump={jump} />
           </div>
-        </div>
-        {n === 1 ? (
-          <SingleDay a={a} b={base} jump={jump} station={station} />
-        ) : b ? (
-          <Trends r={{ current: s, prior: b }} inspect={jump} key={dates.start} />
-        ) : (
-          <Trends r={{ current: s, prior: s }} inspect={jump} solo key={dates.start} />
-        )}
-      </div>
-      <WeatherLag s={s} station={station} jump={jump} service={service} />
-      <Timing
-        s={s}
-        drill={(start, end) => {
-          select({ ...f, status: 'open', focus: { start, end }, vs: undefined })
-          goTitle()
-        }}
-      />
-      <div className="panels insight-lower" id="history-chart">
-        <div className="stack">
-          <HistoryPanel series={h} selected={dates} station={station} jump={jump} />
-          <Evidence a={a} b={base} station={station} jump={jump} />
-        </div>
-        <Timeline events={events} notices={notices} a={a} b={base} s={s} jump={jump} />
-      </div>
+          <Timing s={s} />
+        </>
+      )}
     </div>
   )
 }

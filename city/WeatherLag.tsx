@@ -1,267 +1,283 @@
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, ChevronDown, ChevronRight, CloudRain, MapPin } from 'lucide-react'
-import { dateLabel, iso, num, type City, type Summary } from './data'
-import { daily, spanLabel, type Station } from './findings'
-import { lags, maxWeeks, minimumPairs, thresholds, weatherLag } from './weatherLag.ts'
+import { CalendarDays, ChevronDown, CloudRain, MapPin } from 'lucide-react'
+import { cities, iso, num, dateLabel, type Summary } from './data'
+import { daily, fullDate, offset, spanLabel, type Station } from './findings'
+import { isRainService, maxWeeks, minimumPairs, thresholds, weatherLag } from './weatherLag.ts'
 import './weatherLag.css'
-
-const services: Record<City, string[]> = {
-  elpaso: ['Pothole', 'Traffic Signal', 'Overgrown Grass/Weeds/Trash'],
-  houston: ['Drainage', 'Flooding', 'Pothole'],
-  austin: ['TPW - Pothole Repair', 'WPD - Storm Drain Services', 'WPD - Flooding Current'],
-  dc: ['Pothole', 'Emergency - Flooding', 'DC Water - Customer Flooding'],
-  sf: ['Street Defect', 'Sewer'],
-}
-const labels = ['Day before', 'Wet day', '1 day later', '2 days later', '3 days later']
-const fmt = (x: number) =>
-  x.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 type Props = {
   s: Summary
   station?: Station
   jump: (start: string, end?: string, vs?: string) => void
-  service?: (name: string) => void
+  scenario?: string
+  thresholdIn?: number
+  onThreshold?: (value: number) => void
+}
+type RainHistory = ReturnType<typeof weatherLag>
+const labels: Record<number, string> = {
+  0: 'Same day',
+  1: 'Next day',
+  2: '2 days later',
+  3: '3 days later',
+  7: '1 week later',
+}
+const fmt = (x: number) =>
+  x.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const change = (x: number, decimal = false) =>
+  (x > 0 ? '+' : x < 0 ? '−' : '') + (decimal ? fmt(Math.abs(x)) : num(Math.abs(x)))
+const reports = (n: number) => num(n) + (n === 1 ? ' report' : ' reports')
+
+export function WeatherLag(props: Props) {
+  const { s } = props
+  const { d, f } = s
+  if (
+    !isRainService(d.city, f.service) ||
+    !d.types.some(([name, group]) => name === f.service && (!f.group || group === f.group))
+  )
+    return null
+  return <RainPanel {...props} />
 }
 
-export function WeatherLag({ s, station, jump, service }: Props) {
+function RainPanel({ s, station, jump, scenario, thresholdIn, onThreshold }: Props) {
   const { d, f } = s
-  const [threshold, setThreshold] = useState(thresholds[0])
-  const [index, select] = useState(lags.indexOf(2))
-  const [showAll, expand] = useState(false)
+  const [localThreshold, setThreshold] = useState(thresholds[0])
+  const threshold = thresholdIn ?? localThreshold
   const days = useMemo(() => daily(d, f), [d, f.service, f.group, f.status])
   const result = useMemo(
-    () => (station ? weatherLag(days, station.observations, threshold) : null),
-    [days, station, threshold],
+    () => station && weatherLag(days, station.observations, threshold, f.service),
+    [days, station, threshold, f.service],
   )
-  const scope = [f.service || f.group || 'All services', f.status === 'total' ? '' : f.status + ' only']
-    .filter(Boolean)
-    .join(' · ')
-  if (!result || !station)
-    return (
-      <section className="panel lag-panel" id="weather-lag">
-        <div className="panel-head">
-          <h2>Weather sensitivity</h2>
-        </div>
-        <p className="lag-empty">Station observations unavailable.</p>
-      </section>
-    )
-  const { pairs, series, excluded } = result
-  const count = pairs.length
-  const selected = series[index].average
-  const max = Math.max(1, ...series.flatMap((p) => (p.average ? [p.average.wet, p.average.dry] : [])))
   const history = spanLabel({ start: d.start, end: iso(d.start, d.days.length - 1) })
-  const ranked = pairs
-    .slice()
-    .sort(
-      (a, b) => b.wet[index].n - a.wet[index].n || b.wet[index].date.localeCompare(a.wet[index].date),
-    )
+  const count = result?.pairs.length ?? 0
+  const available = !!result && !!station && result.missing < days.length
   return (
-    <section className="panel lag-panel" id="weather-lag" aria-label="Weather sensitivity">
+    <section className="panel lag-panel" id="weather-lag" aria-label="Rain and service reports">
       <div className="panel-head">
         <div>
           <h2>
             <CloudRain size={19} />
-            Weather sensitivity
+            Reports after rain
           </h2>
           <p className="sub-note">
-            {scope} · Full history · {history}
+            {f.service} · {d.area || cities[d.city].name}
+            {f.status !== 'total' && ' · Currently marked ' + f.status}
+            {' · '}Full history · {history}
           </p>
         </div>
-        <label className="lag-threshold">
-          Daily precipitation
-          <select
-            aria-label="Minimum daily precipitation"
-            className="small"
-            value={threshold}
-            onChange={(e) => {
-              setThreshold(Number(e.target.value))
-              expand(false)
-            }}
-          >
-            {thresholds.map((t) => (
-              <option key={t} value={t}>
-                {t.toFixed(2)} in or more
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {service && (
-        <div className="lag-services">
-          {['', ...services[d.city].filter((name) => d.types.some(([label]) => label === name))].map(
-            (name) => (
-              <button
-                key={name}
-                aria-label={'Weather sensitivity for ' + (name || 'all services')}
-                aria-pressed={f.service === name && !f.group}
-                onClick={() => service(name)}
-              >
-                {name || 'All services'}
-              </button>
-            ),
-          )}
-        </div>
-      )}
-      <div className="lag-content">
-        <div>
-          <div className="lag-caption">
-            <h3>Reports per day</h3>
-            <span>
-              {num(count)} matched {count === 1 ? 'pair' : 'pairs'}
-            </span>
-          </div>
-          {selected ? (
-            <div className="lag-legend">
-              <span>Wet periods</span>
-              <span>Dry comparisons</span>
-            </div>
-          ) : (
-            <p className="lag-empty">
-              At least {minimumPairs} matched pairs are needed for daily averages.
-            </p>
-          )}
-          {count > 0 && (
-            <div className="lag-chart" role="group" aria-label="Days relative to precipitation">
-              {series.map(({ lag, average }, i) => (
-                <button
-                  key={lag}
-                  className="lag-bar"
-                  aria-pressed={i === index}
-                  aria-label={
-                    labels[i] +
-                    (average ? ' · ' + fmt(average.wet) + ' wet vs. ' + fmt(average.dry) + ' dry' : '')
-                  }
-                  onClick={() => {
-                    select(i)
-                    expand(false)
-                  }}
-                >
-                  <span>{labels[i]}</span>
-                  {average && (
-                    <>
-                      {[average.wet, average.dry].map((v, k) => (
-                        <span className="lag-track" key={k}>
-                          <span>
-                            <i style={{ width: (100 * v) / max + '%' }} />
-                          </span>
-                          <b>{fmt(v)}</b>
-                        </span>
-                      ))}
-                    </>
-                  )}
-                  <ChevronRight size={14} />
-                </button>
+        {available && (
+          <label className="lag-threshold">
+            Daily precipitation
+            <select
+              className="small"
+              aria-label="Minimum daily precipitation"
+              value={threshold}
+              onChange={(e) => {
+                const value = Number(e.target.value)
+                setThreshold(value)
+                onThreshold?.(value)
+              }}
+            >
+              {thresholds.map((t) => (
+                <option key={t} value={t}>
+                  {t.toFixed(2)} in or more
+                </option>
               ))}
-            </div>
-          )}
-          {selected && (
-            <p className="lag-summary" aria-live="polite">
-              <b>{labels[index]}</b> · {selected.higher} of {count} wet periods had more reports. Median
-              difference{' '}
-              <b>
-                {selected.median > 0 ? '+' : ''}
-                {num(selected.median)}
-              </b>{' '}
-              {Math.abs(selected.median) === 1 ? 'report' : 'reports'}.
-            </p>
-          )}
-        </div>
-        <div className="lag-events">
-          <div className="lag-caption">
-            <h3>
-              <MapPin size={15} />
-              Map comparisons
-            </h3>
-            <span>{labels[index]}</span>
-          </div>
-          {count === 0 ? (
-            <p className="lag-empty">No dry comparison met all conditions at this threshold.</p>
-          ) : (
-            <>
-              <div className="lag-rows lag-head">
-                <span>Wet day</span>
-                <span>Report date</span>
-                <span>Dry match</span>
-              </div>
-              {ranked.slice(0, showAll ? undefined : 4).map(({ wet, dry, precipitation }) => {
-                const a = wet[index],
-                  b = dry[index]
-                return (
-                  <button
-                    key={wet[1].date}
-                    className="lag-rows lag-event"
-                    aria-label={
-                      'Map ' +
-                      num(a.n) +
-                      ' reports on ' +
-                      dateLabel(a.date, true) +
-                      ' versus ' +
-                      num(b.n) +
-                      ' on ' +
-                      dateLabel(b.date, true) +
-                      ' · ' +
-                      precipitation.toFixed(2) +
-                      ' inches on ' +
-                      dateLabel(wet[1].date, true)
-                    }
-                    onClick={() => jump(a.date, a.date, b.date)}
-                  >
-                    <span>
-                      {dateLabel(wet[1].date, true)}
-                      <b>{precipitation.toFixed(2)} in</b>
-                    </span>
-                    <span>
-                      {dateLabel(a.date, true)}
-                      <b>{num(a.n)}</b>
-                    </span>
-                    <span>
-                      {dateLabel(b.date, true)}
-                      <b>{num(b.n)}</b>
-                    </span>
-                    <ArrowUpRight size={15} />
-                  </button>
-                )
-              })}
-              {count > 4 && (
-                <button className="lag-more" aria-expanded={showAll} onClick={() => expand(!showAll)}>
-                  {showAll ? 'Show fewer dates' : 'All ' + count + ' comparisons'}
-                  <ChevronDown size={14} />
-                </button>
-              )}
-            </>
-          )}
-        </div>
+            </select>
+          </label>
+        )}
       </div>
-      <div className="lag-notes">
-        <p className="sub-note">
-          <a href={station.url} target="_blank" rel="noreferrer">
-            {station.name}
-          </a>{' '}
-          · {station.cached ? 'Cached observations. ' : ''}One station represents the city. Timing alone
-          cannot establish a cause.
-        </p>
-        <details>
-          <summary>
-            How dates were matched · {count} of {result.candidates} qualifying days
-          </summary>
-          <p>
-            Each wet day follows four days below the threshold. From one day before to three days after,
-            we compare report counts with the nearest earlier dry period starting on the same weekday
-            within {maxWeeks} weeks. Dry periods require five observed zeros following three days below
-            the threshold. A trace is below the threshold but does not count as zero.
-          </p>
-          <p>
-            Periods never overlap. Matching runs from oldest to newest, excluding observed federal
-            holidays. Each pair has equal weight. The median uses the differences within pairs. More
-            precipitation can fall during follow-up.
-          </p>
-          <p>
-            {result.missing} missing station days. Excluded threshold days · {excluded.incomplete}{' '}
-            incomplete windows · {excluded.repeat} recent threshold crossings · {excluded.holiday}{' '}
-            holiday windows · {excluded.unmatched} without an eligible dry match.
-          </p>
-        </details>
+      <div className="lag-body">
+        {!available ? (
+          <p>Station observations unavailable for this period.</p>
+        ) : (
+          <>
+            <div aria-live="polite">
+              {count >= minimumPairs ? (
+                <>
+                  <p>
+                    We compared <strong>{count} rain events</strong> with earlier dry spells on the same
+                    weekdays. Counts are daily averages. The dates below follow your scenario.
+                  </p>
+                  <DayComparison result={result} scenario={scenario} />
+                  <p>
+                    With only {count} events, one spike can shift the average. Other factors may explain
+                    the changes.
+                  </p>
+                </>
+              ) : (
+                <p>
+                  {count} {count === 1 ? 'event has' : 'events have'} a comparable dry spell. Averages
+                  need at least {minimumPairs} events.
+                </p>
+              )}
+              {result.weekCount !== undefined && result.horizon === 3 && (
+                <p>
+                  Only {result.weekCount} of the {result.candidates} qualifying dates had a full week of
+                  follow-up with a dry comparison. The one-week estimate needs {minimumPairs}.
+                </p>
+              )}
+            </div>
+            {count > 0 && <EventList key={d.city + f.service + threshold} result={result} jump={jump} />}
+            <Method result={result} station={station} />
+          </>
+        )}
       </div>
     </section>
+  )
+}
+
+function DayComparison({ result, scenario }: { result: RainHistory; scenario?: string }) {
+  const max = Math.max(1, ...result.series.flatMap(({ average: a }) => (a ? [a.wet, a.dry] : [])))
+  return (
+    <div className="lag-comparison">
+      <div className="lag-columns lag-head" aria-hidden="true">
+        <span>When</span>
+        <span>Around rain</span>
+        <span>Usual on dry days</span>
+        <span>Avg. change</span>
+        <span>More reports in</span>
+        <span>Range of changes</span>
+      </div>
+      {result.series.map(
+        ({ lag, average: a }) =>
+          a && (
+            <div key={lag} data-lag={lag} className="lag-day lag-columns">
+              <strong>
+                {labels[lag]}
+                {scenario && <small className="lag-date">{dateLabel(iso(scenario, lag), true)}</small>}
+              </strong>
+              {[a.wet, a.dry].map((value, i) => (
+                <span className="lag-value" key={i}>
+                  <span className="lag-label">{i ? 'Usual on dry days' : 'Around rain'} </span>
+                  <b>{fmt(value)}</b>
+                  <span className="lag-track">
+                    <i style={{ width: (value * 100) / max + '%' }} />
+                  </span>
+                </span>
+              ))}
+              <strong className="lag-diff">
+                <span className="lag-label">Avg. change </span>
+                {change(a.difference, true)}
+              </strong>
+              <span>
+                <span className="lag-label">More reports in </span>
+                {a.higher} of {result.pairs.length}
+              </span>
+              <span>
+                <span className="lag-label">Range </span>
+                {a.low === a.high ? change(a.low) : change(a.low) + ' to ' + change(a.high)}
+              </span>
+            </div>
+          ),
+      )}
+    </div>
+  )
+}
+
+function EventList({ result, jump }: { result: RainHistory; jump: Props['jump'] }) {
+  return (
+    <details className="lag-list">
+      <summary>
+        <CalendarDays size={16} />
+        Explore {result.pairs.length} rain {result.pairs.length === 1 ? 'event' : 'events'} by date
+        <ChevronDown size={16} />
+      </summary>
+      {result.pairs.map(({ wet, dry, precipitation }) => {
+        const date = wet[0].date
+        const weeks = offset(dry[0].date, date) / 7
+        return (
+          <details className="lag-event" key={date} data-date={date}>
+            <summary>
+              <strong>{fullDate(date)}</strong>
+              <span>{precipitation.toFixed(2)} in</span>
+              <span>
+                Compared with {weeks} {weeks === 1 ? 'week' : 'weeks'} earlier
+              </span>
+              <ChevronDown size={16} />
+            </summary>
+            <div className="lag-map-grid lag-map-head" aria-hidden="true">
+              <span>When</span>
+              <span>Reports around this rain event</span>
+              <span>Reports on a comparable dry day</span>
+            </div>
+            {result.series.map(({ lag }, i) => {
+              const a = wet[i],
+                b = dry[i]
+              return (
+                <button
+                  key={lag}
+                  data-lag={lag}
+                  className="lag-map lag-map-grid"
+                  aria-label={
+                    labels[lag] +
+                    ' · Map ' +
+                    reports(a.n) +
+                    ' on ' +
+                    fullDate(a.date) +
+                    ' vs. ' +
+                    reports(b.n) +
+                    ' on dry day ' +
+                    fullDate(b.date)
+                  }
+                  onClick={() => jump(a.date, a.date, b.date)}
+                >
+                  <strong>{labels[lag]}</strong>
+                  <span>
+                    <span className="lag-label">Reports · </span>
+                    {fullDate(a.date)}
+                    <b>{reports(a.n)}</b>
+                  </span>
+                  <span>
+                    <span className="lag-label">Dry day · </span>
+                    {fullDate(b.date)}
+                    <b>{reports(b.n)}</b>
+                  </span>
+                  <span>
+                    <MapPin size={14} />
+                    Map
+                  </span>
+                </button>
+              )
+            })}
+          </details>
+        )
+      })}
+    </details>
+  )
+}
+
+function Method({ result, station }: { result: RainHistory; station: Station }) {
+  const { excluded: x, horizon } = result
+  return (
+    <details className="lag-method">
+      <summary>
+        How we compare dates <ChevronDown size={15} />
+      </summary>
+      <p>
+        We use daily precipitation at{' '}
+        <a href={station.url} target="_blank" rel="noreferrer">
+          {station.name}
+        </a>
+        . {station.cached && 'These are cached readings. '}One station may miss local rain. The readings
+        can include snow. More rain can fall during follow-up.
+      </p>
+      <p>
+        Each event begins after four days below the threshold. We find the nearest earlier dry spell on
+        the same weekdays within {maxWeeks} weeks. The dry spell must have zero precipitation from the
+        day before through day {horizon}. Even a trace disqualifies it. Both periods need complete data
+        and must be free of observed federal holidays. We work from oldest to newest and never reuse
+        dates.
+      </p>
+      <p>
+        Change is the average difference in reports using unrounded counts. The range shows the smallest
+        and largest differences we saw. Each event counts equally. These historical averages cannot
+        predict a particular storm.
+      </p>
+      <p>
+        Missing station days · {result.missing}. Of {result.candidates} days at or above the threshold,
+        we excluded {x.incomplete} with incomplete records, {x.repeat + x.overlap} close to another
+        event, {x.holiday} near a holiday and {x.unmatched} with no dry comparison.
+      </p>
+    </details>
   )
 }

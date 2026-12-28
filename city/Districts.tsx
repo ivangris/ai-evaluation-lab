@@ -1,5 +1,5 @@
 import { Equity } from './Equity.tsx'
-import { Timing } from './Timing'
+import { WorkAreas } from './WorkAreas'
 import { useState } from 'react'
 import { ArrowUpRight, ChevronRight, MapPin, Navigation, TrendingUp } from 'lucide-react'
 import { RequestMap } from './Map'
@@ -198,6 +198,7 @@ export function Districts({ data, boundaries, f, update, mode, setMode }: Props)
           </p>
         </section>
       </div>
+      <WorkAreas s={local} />
       <Equity
         data={data}
         choose={(id) => {
@@ -226,7 +227,7 @@ export function Districts({ data, boundaries, f, update, mode, setMode }: Props)
               <span>District {selected}</span>
               <span>Other 7</span>
             </div>
-            {rows.slice(0, all ? undefined : 6).map((row) => (
+            {rows.slice(0, all ? undefined : 5).map((row) => (
               <button
                 className="area-line"
                 key={row.name}
@@ -252,7 +253,7 @@ export function Districts({ data, boundaries, f, update, mode, setMode }: Props)
                 })}
               </button>
             ))}
-            {services.length > 6 && (
+            {services.length > 5 && (
               <button className="link" onClick={() => expand(!all)}>
                 {all ? 'Show fewer' : 'View all ' + services.length + ' services'}
               </button>
@@ -276,14 +277,6 @@ export function Districts({ data, boundaries, f, update, mode, setMode }: Props)
           areas
         />
       </div>
-      <Timing
-        s={local}
-        drill={(start, end) => {
-          update({ ...f, district: selected, status: 'open', focus: { start, end }, vs: undefined })
-          toggle(true)
-          window.scrollTo(0, 0)
-        }}
-      />
     </div>
   )
 }

@@ -495,10 +495,12 @@ export function Services({
   r,
   select,
   compact = false,
+  active,
 }: {
   r: Report
   select: (s: string) => void
   compact?: boolean
+  active?: string
 }) {
   const [all, expand] = useState(false),
     [search, query] = useState(''),
@@ -512,7 +514,7 @@ export function Services({
     <section className={'panel services ' + (compact ? 'compact' : '')}>
       <div className="panel-head">
         <h2>Top services</h2>
-        {!compact && (
+        {(entries.length > 5 || all) && (
           <button
             className="link"
             onClick={() => {
@@ -550,8 +552,13 @@ export function Services({
         <span>Change</span>
       </div>
       <div className="service-list">
-        {entries.slice(0, all || compact ? Infinity : 5).map(([id, v]) => (
-          <button key={id} onClick={() => select(d.types[id][0])} className="service">
+        {entries.slice(0, all || search ? Infinity : 5).map(([id, v]) => (
+          <button
+            key={id}
+            onClick={() => select(d.types[id][0])}
+            aria-pressed={compact ? active === d.types[id][0] : undefined}
+            className="service"
+          >
             <div>
               <span>{d.types[id][0]}</span>
               <i>

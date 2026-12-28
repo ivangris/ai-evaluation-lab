@@ -60,6 +60,9 @@ import './insights.css'
 import './areas.css'
 import { Hotspots } from './Hotspots'
 import { recurring, exportHot } from './recurrence'
+import { WorkAreas } from './WorkAreas'
+import { isRainService } from './weatherLag.ts'
+import type { Forecast, Conditions } from './projections'
 import { TimingCompare } from './Timing'
 import { Districts } from './Districts'
 import { districtStats, type Boundaries } from './areas'
@@ -104,6 +107,9 @@ function fromURL() {
       ? { start: query.get('on')!, end: query.get('until') || query.get('on')! }
       : undefined,
     vs: query.get('vs') || undefined,
+    outlook: ['week', 'season', 'rain'].includes(query.get('view') || '')
+      ? (query.get('view') as Selection['outlook'])
+      : undefined,
     hotCell: /^\d{1,4}-\d{1,4}$/.test(query.get('cell') || '') ? query.get('cell')! : undefined,
     hotSpan: ['all', '6', '12', '2026'].includes(query.get('history') || '')
       ? query.get('history')!
@@ -141,6 +147,7 @@ function urlFor(city: City, second: City, filter: Selection, page: Tab) {
     if (filter.hotZone) query.set('zone', String(filter.hotZone))
     if (filter.hotMonth) query.set('month', filter.hotMonth)
   }
+  if (page === 'insights' && filter.outlook) query.set('view', filter.outlook)
   if (page === 'districts' && filter.district) query.set('district', String(filter.district))
   if (page === 'insights' || page === 'districts' || page === 'compare') {
     if (filter.focus) {
@@ -711,6 +718,9 @@ function App() {
   const [boundaries, setBoundaries] = useState<Boundaries>()
   const district = page === 'districts' && city === 'elpaso'
   const hot = page === 'hotspots'
+  const planning = page === 'insights' && !!filter.outlook
+  const [weather, setWeather] = useState<Partial<Record<City, Forecast>>>({})
+  const [conditions, setConditions] = useState<Partial<Record<City, Conditions>>>({})
   const longer = page === 'insights' || district || compare || hot
   const [stations, setStations] = useState<Partial<Record<City, Station>>>({})
   const [events, setEvents] = useState<EventRecord[]>([])
@@ -719,7 +729,22 @@ function App() {
     fail(false)
     setVersion((k) => k + 1)
   }
-  const f = useMemo(() => (compare ? { ...filter, service: '' } : filter), [filter, compare])
+  const f = useMemo<Selection>(
+    () =>
+      compare
+        ? { ...filter, service: '' }
+        : planning
+          ? {
+              ...filter,
+              status: 'total',
+              outlook:
+                filter.outlook === 'rain' && !isRainService(city, filter.service)
+                  ? 'week'
+                  : filter.outlook,
+            }
+          : filter,
+    [filter, compare, city, planning],
+  )
   const update = (v: Selection) => {
     setFilter(v)
     close()
@@ -789,6 +814,20 @@ function App() {
       if (!response.ok) throw Error(file)
       return response.json()
     }
+    get('forecast')
+      .then((v) => {
+        if (current) setWeather(v.cities)
+      })
+      .catch(() => {
+        if (current) setWeather({})
+      })
+    get('conditions')
+      .then((v) => {
+        if (current) setConditions(v)
+      })
+      .catch(() => {
+        if (current) setConditions({})
+      })
     get('weather')
       .then((v) => {
         if (current) setStations(v.cities)
@@ -866,6 +905,11 @@ function App() {
     }
   }, [m, city, second, longer, compare])
   const current = useMemo(() => files[city] && report(files[city]!, f), [files[city], f])
+  const mapServices = useMemo(
+    () =>
+      page === 'map' && files[city] && f.service ? report(files[city]!, { ...f, service: '' }) : current,
+    [current, page, files, city, f],
+  )
   const extended = useMemo(
     () => (files[city] && archive[city] ? joinHistory(files[city]!, archive[city]!) : files[city]),
     [files[city], archive[city], city],
@@ -904,6 +948,7 @@ function App() {
     const next: Selection = {
       ...f,
       service: story.service,
+      outlook: undefined,
       focus: story.focus,
       vs: story.vs || (story.focus && story.focus.start === story.focus.end ? 'weekdays' : undefined),
     }
@@ -1013,50 +1058,54 @@ function App() {
             </div>
             <p>
               311 service requests <span>·</span>{' '}
-              {hotspots
-                ? spanLabel({ start: hotspots.months[0].start, end: hotspots.months.at(-1)!.end })
-                : inspection
-                  ? spanLabel(inspection.dates)
-                  : m && rangeLabel(m.start, f.start, f.end)}
+              {planning
+                ? 'Demand planning'
+                : hotspots
+                  ? spanLabel({ start: hotspots.months[0].start, end: hotspots.months.at(-1)!.end })
+                  : inspection
+                    ? spanLabel(inspection.dates)
+                    : m && rangeLabel(m.start, f.start, f.end)}
             </p>
           </div>
-          <div className="controls">
-            {!hot && (
-              <button disabled={!m || !ready} onClick={() => show('dates')}>
-                <CalendarDays />
-                {inspection && f.focus
-                  ? 'Custom dates'
-                  : f.end === 179
-                    ? 'Last ' + n + ' days'
-                    : 'Custom dates'}
-                <ChevronDown size={15} />
+          {!planning && (
+            <div className="controls">
+              {!hot && (
+                <button disabled={!m || !ready} onClick={() => show('dates')}>
+                  <CalendarDays />
+                  {inspection && f.focus
+                    ? 'Custom dates'
+                    : f.end === 179
+                      ? 'Last ' + n + ' days'
+                      : 'Custom dates'}
+                  <ChevronDown size={15} />
+                </button>
+              )}
+              <button disabled={!ready} onClick={() => show('filters')}>
+                <SlidersHorizontal /> Filters
+                {activeFilters.length ? ' (' + activeFilters.length + ')' : ''}
               </button>
-            )}
-            <button disabled={!ready} onClick={() => show('filters')}>
-              <SlidersHorizontal /> Filters
-              {activeFilters.length ? ' (' + activeFilters.length + ')' : ''}
-            </button>
-            <button
-              className="primary"
-              disabled={!ready}
-              onClick={() =>
-                hotspots && extended
-                  ? exportHot(extended, f, hotspots)
-                  : a &&
-                    download(
-                      areaData
-                        ? [areaData.local, areaData.rest]
-                        : b
-                          ? [a.current, b.current]
-                          : [inspection?.actual || a.current],
-                    )
-              }
-            >
-              <Download /> Export CSV
-            </button>
-          </div>
+              <button
+                className="primary"
+                disabled={!ready}
+                onClick={() =>
+                  hotspots && extended
+                    ? exportHot(extended, f, hotspots)
+                    : a &&
+                      download(
+                        areaData
+                          ? [areaData.local, areaData.rest]
+                          : b
+                            ? [a.current, b.current]
+                            : [inspection?.actual || a.current],
+                      )
+                }
+              >
+                <Download /> Export CSV
+              </button>
+            </div>
+          )}
         </div>
-        {m && longer && !hot && (
+        {m && longer && !hot && !planning && (
           <div className="scope-actions">
             <div className="seg">
               {[30, 90].map((days) => (
@@ -1107,7 +1156,7 @@ function App() {
             Shared history starts January 2026. Showing the recent reporting period.
           </p>
         )}
-        {activeFilters.length > 0 && (
+        {!planning && activeFilters.length > 0 && (
           <div className="chips">
             {activeFilters.map((item, i) => (
               <button
@@ -1158,6 +1207,8 @@ function App() {
                 events={events}
                 notices={notices}
                 station={stations[city]}
+                forecast={weather[city]}
+                conditions={conditions[city]}
               />
             ) : compare && b ? (
               <div className="stack">
@@ -1219,6 +1270,7 @@ function App() {
               </div>
             ) : page === 'map' ? (
               <div className="map-explorer">
+                <WorkAreas s={a.current} />
                 <div>
                   <RequestMap summary={a.current} large {...mapProps} />
                   <p className="note">
@@ -1226,7 +1278,12 @@ function App() {
                     500 m cells
                   </p>
                 </div>
-                <Services compact r={a} select={(s) => update({ ...f, service: s })} />
+                <Services
+                  compact
+                  r={mapServices || a}
+                  active={f.service}
+                  select={(s) => update({ ...f, service: f.service === s ? '' : s })}
+                />
               </div>
             ) : (
               <div className="stack">
@@ -1250,18 +1307,20 @@ function App() {
             )}
             <footer>
               <span>
-                {hotspots
-                  ? num(hotspots.list.length) + ' recurring cells'
-                  : areaData
-                    ? num(areaData.local.total.total) + ' district requests'
-                    : compare
-                      ? 'Both cities'
-                      : inspection
-                        ? num(inspection.actual.mapped) + ' mapped'
-                        : num(a.current.mapped) +
-                          ' mapped · ' +
-                          num(a.current.total.other) +
-                          ' with other statuses'}{' '}
+                {planning
+                  ? 'Based on public 311 records'
+                  : hotspots
+                    ? num(hotspots.list.length) + ' recurring cells'
+                    : areaData
+                      ? num(areaData.local.total.total) + ' district requests'
+                      : compare
+                        ? 'Both cities'
+                        : inspection
+                          ? num(inspection.actual.mapped) + ' mapped'
+                          : num(a.current.mapped) +
+                            ' mapped · ' +
+                            num(a.current.total.other) +
+                            ' with other statuses'}{' '}
                 · Updated {dateLabel(m.checked.slice(0, 10), true)}
               </span>
               <button onClick={() => show('guide')}>

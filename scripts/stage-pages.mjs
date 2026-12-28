@@ -47,6 +47,8 @@ const expected = new Set([
   'context/notices.json',
   'context/districts.json',
   'context/weather.json',
+  'context/forecast.json',
+  'context/conditions.json',
   ...cities.flatMap((city) => [
     'context/' + city + '.bin',
     'data/' + city + '.bin',

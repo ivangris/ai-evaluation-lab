@@ -16,7 +16,7 @@ type Props = {
   zone?: number
 }
 type Marker = { x: number; y: number; r: number; spot: Spot; value: number }
-function mapNames(tiles: Tile[]): Place[] {
+export function mapNames(tiles: Tile[]): Place[] {
   const out: Place[] = []
   for (const [x, y, , items] of tiles)
     for (const [name, kind, , , mx, my] of items) {

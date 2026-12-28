@@ -1,0 +1,592 @@
+.service[aria-pressed='true'] {
+  background: #f3f0ff;
+}
+.service[aria-pressed='true'] > div span {
+  color: var(--accent);
+}
+.plan-switch {
+  padding: 14px var(--pad);
+  display: grid;
+  gap: 14px;
+}
+.plan-nav,
+.popular,
+.view-toggle,
+.plan-shortcut,
+.month-info,
+.month-info > div,
+.plan-links,
+.rain-plan,
+.rain-date,
+.rain-date span,
+.week-foot button,
+.week-detail > span,
+.week-bars small,
+.season-outlooks h3,
+.season-outlooks b,
+.time-band,
+.month-info button,
+.past-events button,
+.plan-links button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plan-nav,
+.popular,
+.month-info,
+.month-info > div,
+.plan-links,
+.rain-plan,
+.rain-date {
+  flex-wrap: wrap;
+}
+.plan-nav,
+.month-info,
+.rain-plan {
+  justify-content: space-between;
+}
+.view-toggle {
+  padding: 4px;
+  background: #f2f4f9;
+  border-radius: 11px;
+  gap: 2px;
+}
+.view-toggle button,
+.popular button {
+  padding: 9px 14px;
+  font-size: 13px;
+  border-radius: 8px;
+  font-weight: 620;
+  color: #53637c;
+  line-height: 1.35;
+}
+.view-toggle button:hover,
+.view-toggle button[aria-pressed='true'] {
+  color: var(--accent);
+  background: white;
+  box-shadow: 0 1px 5px #29365b19;
+}
+.plan-nav .pick-service {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 14px;
+  justify-content: space-between;
+  max-width: min(100%, 400px);
+  font-size: 14px;
+}
+.popular {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  gap: 5px;
+}
+.popular > span,
+.week-sum,
+.week-bars span,
+.week-bars small,
+.occasion small,
+.occasion:first-child,
+.rain-window span,
+.season-outlooks span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.popular > span {
+  margin-right: 6px;
+}
+.popular button {
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 520;
+  overflow-wrap: anywhere;
+  border: 1px solid transparent;
+}
+.popular button:hover,
+.popular button[aria-pressed='true'] {
+  background: #f2efff;
+  color: #5534d4;
+  border-color: #e2dbff;
+}
+.plan-week .panel-head,
+.month-plan .panel-head,
+.holiday-plan .panel-head {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.plan-week p,
+.month-plan p,
+.holiday-plan p,
+.plan-shortcut p,
+.plan-note,
+.rain-plan p {
+  font-size: 13px;
+  line-height: 1.58;
+  margin: 5px 0 0;
+  color: #52617a;
+}
+.plan-week a,
+.month-plan a,
+.holiday-plan a,
+.month-info button,
+.past-events button,
+.plan-links button,
+.week-foot button,
+.rain-plan a,
+.plan-shortcut button {
+  color: var(--accent);
+  font-weight: 610;
+  font-size: 13px;
+}
+.week-sum {
+  display: grid;
+  text-align: right;
+  gap: 2px;
+}
+.week-sum strong,
+.rain-window strong {
+  font: 780 25px var(--display);
+  color: #18274b;
+  letter-spacing: -0.05em;
+}
+.week-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(0, 1fr);
+  gap: 22px;
+  padding: 0 var(--pad) var(--pad);
+}
+.week-bars,
+.outlook-bars {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+.week-bars button,
+.outlook-bars button {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  padding: 10px 0;
+  gap: 6px;
+  color: #33425a;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.week-bars button:hover,
+.outlook-bars button:hover,
+.week-bars button[aria-pressed='true'],
+.outlook-bars button[aria-pressed='true'] {
+  color: #5338da;
+  background: #f6f4ff;
+}
+.week-bars .week-track,
+.outlook-bars button > div {
+  height: 106px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--line);
+}
+.week-track i,
+.outlook-bars i {
+  display: block;
+  width: 55%;
+  max-width: 64px;
+  background: linear-gradient(#a496fc, #cac1ff);
+  border-radius: 6px 6px 1px 1px;
+}
+.week-bars button[aria-pressed='true'] i,
+.outlook-bars button[aria-pressed='true'] i {
+  background: linear-gradient(#7253ff, #5031d3);
+}
+.week-bars b {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.week-bars small {
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.week-bars small:first-of-type {
+  color: #137d83;
+  margin-top: 7px;
+}
+.week-bars strong {
+  position: relative;
+  font-weight: 650;
+}
+.week-bars em,
+.week-foot button i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  background: #e99918;
+  border-radius: 50%;
+}
+.week-bars em {
+  position: absolute;
+  right: -7px;
+  top: 1px;
+}
+.week-detail {
+  padding: 20px;
+  background: #f6f8fd;
+  border-radius: 13px;
+  align-self: stretch;
+}
+.week-detail > span {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--accent);
+}
+.week-detail h3,
+.plan-shortcut h3,
+.season-outlooks h3 {
+  font: 740 17px var(--display);
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.week-detail h3 {
+  font-size: 20px;
+  margin: 15px 0 6px;
+}
+.week-detail details,
+.week-foot details {
+  margin-top: 10px;
+  color: var(--accent);
+  font-weight: 590;
+  font-size: 12px;
+}
+.week-detail summary,
+.week-foot summary,
+.occasion,
+summary.panel-head {
+  cursor: pointer;
+}
+.week-detail details button {
+  width: 100%;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.week-detail details button b {
+  margin-left: auto;
+}
+.week-detail .error-read {
+  margin-top: 15px;
+  border-top: 1px solid #e0e5f0;
+  padding-top: 13px;
+}
+.week-foot,
+.plan-shortcut,
+.rain-plan {
+  padding: 17px var(--pad);
+}
+.week-foot,
+.season-outlooks {
+  border-top: 1px solid var(--line);
+}
+.week-foot a,
+.rain-plan a,
+.season-outlooks p a {
+  display: inline;
+}
+.week-bars small:last-child {
+  font-size: 11px;
+}
+@media (max-width: 650px) {
+  .week-bars small:last-child {
+    font-size: 9px;
+  }
+}
+.week-foot p,
+.season-outlooks p,
+.past-events p {
+  font-size: 12px;
+  font-weight: 400;
+}
+.week-foot button {
+  margin-bottom: 7px;
+  flex-wrap: wrap;
+  justify-content: start;
+}
+.plan-shortcut {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.plan-shortcut > svg,
+.season-outlooks svg,
+.month-plan .panel-head > svg {
+  color: #5a3fdb;
+}
+.plan-shortcut > div:first-of-type {
+  flex: 1;
+  min-width: min(100%, 270px);
+}
+.plan-shortcut button,
+.month-info button,
+.past-events button {
+  border-radius: 8px;
+  background: #f2efff;
+  padding: 9px 11px;
+  gap: 4px;
+}
+.plan-note,
+.outlook-bars,
+.month-info,
+.season-outlooks,
+.holiday-table {
+  margin: 0 var(--pad) 15px;
+}
+.month-plan .plan-note,
+.holiday-plan .plan-note {
+  margin: 0 var(--pad) 18px;
+}
+.outlook-bars button > div {
+  height: 129px;
+}
+.month-info {
+  font-size: 14px;
+}
+.season-outlooks {
+  padding: 17px 0 0;
+}
+.season-outlooks > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 13px 0;
+}
+.season-outlooks > div a {
+  padding: 13px;
+  border-radius: 10px;
+  background: #f6f8fd;
+  display: grid;
+  gap: 6px;
+  color: #2f3b58;
+}
+.season-outlooks a:hover,
+.plan-shortcut button:hover,
+.past-events button:hover,
+.month-info button:hover {
+  background: #ece8ff;
+}
+.occasion {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 2.2fr) 1fr 1fr 1fr 17px;
+  text-align: right;
+  gap: 10px;
+  list-style: none;
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.occasion::-webkit-details-marker {
+  display: none;
+}
+.occasion > span:first-child {
+  text-align: left;
+}
+.occasion small {
+  display: block;
+  margin-top: 3px;
+}
+.occasion .gain {
+  color: #6b41cf;
+}
+summary.occasion {
+  font-size: 14px;
+  color: #283c59;
+}
+details[open] .occasion svg {
+  transform: rotate(90deg);
+}
+.occasion:hover,
+details[open] .occasion,
+.past-events {
+  background: #f8f9fd;
+}
+.short-history {
+  grid-column: 2/5;
+  color: var(--muted);
+}
+.past-events {
+  display: grid;
+  gap: 12px;
+  padding: 15px;
+}
+.rain-plan {
+  gap: 14px;
+}
+.rain-date {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.rain-date span {
+  font-size: 13px;
+  font-weight: 650;
+  color: #4c389f;
+}
+.rain-date input {
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  padding: 8px;
+}
+.rain-window {
+  display: grid;
+  gap: 4px;
+}
+.rain-plan p {
+  max-width: 440px;
+}
+.timing summary.panel-head {
+  color: var(--accent);
+  font-size: 13px;
+}
+.timing summary.panel-head span:after {
+  content: ' +';
+}
+.timing[open] summary.panel-head span:after {
+  content: ' −';
+}
+@media (max-width: 950px) {
+  .week-content {
+    grid-template-columns: 1fr;
+  }
+  .season-outlooks > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .view-toggle button {
+    font-size: 12px;
+    padding: 9px 10px;
+  }
+  .plan-switch {
+    gap: 10px;
+  }
+  .popular {
+    gap: 2px;
+  }
+}
+@media (max-width: 650px) {
+  .plan-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-nav .pick-service {
+    max-width: 100%;
+    width: 100%;
+  }
+  .view-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .view-toggle button {
+    padding: 9px 2px;
+  }
+  .view-toggle button:nth-last-child(1):nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .popular button {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+  .week-bars,
+  .outlook-bars {
+    gap: 0;
+  }
+  .week-bars b,
+  .week-bars strong,
+  .week-bars button,
+  .week-bars span,
+  .week-bars small,
+  .outlook-bars button {
+    font-size: 11px;
+  }
+  .week-bars small {
+    gap: 2px;
+    flex-direction: column;
+  }
+  .week-bars span {
+    font-size: 10px;
+  }
+  .week-bars button {
+    border-radius: 6px;
+  }
+  .week-bars .week-track {
+    height: 84px;
+  }
+  .week-content {
+    gap: 12px;
+  }
+  .week-sum {
+    text-align: left;
+  }
+  .week-detail {
+    padding: 14px;
+  }
+  .outlook-bars button {
+    font-size: 10px;
+  }
+  .outlook-bars button > div {
+    height: 90px;
+  }
+  .month-info button,
+  .past-events button,
+  .week-foot button {
+    font-size: 12px;
+  }
+  .season-outlooks > div {
+    gap: 6px;
+  }
+  .season-outlooks > div a {
+    font-size: 12px;
+    padding: 10px;
+  }
+  .season-outlooks span {
+    font-size: 10px;
+  }
+  .occasion,
+  summary.occasion {
+    gap: 4px;
+    font-size: 11px;
+    padding: 11px 0;
+    grid-template-columns: minmax(0, 2fr) 1fr 0.85fr 0.9fr 12px;
+  }
+  .occasion small {
+    font-size: 10px;
+  }
+  .plan-shortcut > svg {
+    display: none;
+  }
+  .rain-window strong {
+    font-size: 21px;
+  }
+}
+@media (max-width: 390px) {
+  .week-bars span,
+  .outlook-bars button {
+    font-size: 9px;
+  }
+  .week-bars b,
+  .week-bars strong,
+  .week-bars small,
+  .occasion:first-child {
+    font-size: 10px;
+  }
+  .week-bars em {
+    right: -4px;
+    width: 4px;
+    height: 4px;
+  }
+  .week-bars b {
+    overflow-wrap: anywhere;
+  }
+  .season-outlooks b {
+    font-size: 11px;
+    gap: 2px;
+  }
+}
