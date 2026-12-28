@@ -1,0 +1,179 @@
+.drive-controls,
+.drive-controls label,
+.drive-submit,
+.drive-controls a,
+.drive-note a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drive-controls {
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 0 0 15px;
+  font-size: 13px;
+}
+.drive-controls span,
+.drive-state {
+  font-size: 12px;
+  color: var(--muted);
+}
+.drive-controls .drive-problem {
+  color: #9a4a07;
+}
+.drive-controls a,
+.drive-note a {
+  display: inline-flex;
+  font-size: 12px;
+  gap: 2px;
+  color: var(--accent);
+}
+.drive-submit {
+  border-radius: 9px;
+  padding: 10px 14px;
+  background: var(--accent);
+  color: white;
+  font-size: 13px;
+  font-weight: 620;
+}
+.drive-submit:disabled {
+  opacity: 0.74;
+}
+.drive-controls select {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  min-width: 0;
+  max-width: 100%;
+}
+.drive-controls .link {
+  margin-left: auto;
+}
+.drive-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.drive-metrics > * {
+  display: flex;
+  align-items: baseline;
+  text-align: left;
+  justify-content: start;
+  flex-wrap: wrap;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  gap: 5px 12px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.drive-metrics > [aria-pressed='true'] {
+  border-color: #7467e9;
+  background: #f7f5ff;
+  color: #4521b2;
+}
+.drive-metrics button:hover {
+  background: #f7f5ff;
+}
+.drive-metrics b {
+  width: 100%;
+  font-weight: 590;
+  font-size: 12px;
+}
+.drive-metrics span:nth-child(2) {
+  font: 760 19px var(--display);
+  letter-spacing: -0.04em;
+}
+.drive-metrics .less {
+  color: #007564;
+}
+.drive-metrics .more {
+  color: #9c4905;
+}
+.drive-metrics .same {
+  color: #465574;
+}
+.by-road .visit-list > button small {
+  font-size: 11px;
+  display: block;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.by-road .visit-list > button {
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.by-road .visit-list > button span:nth-child(3) {
+  max-width: 102px;
+}
+.drive-state {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 4px 7px;
+  background: white;
+  box-shadow: 0 1px 3px #bac6cd77;
+  border-radius: 6px;
+  pointer-events: none;
+}
+@container (max-width:850px) {
+  .drive-metrics {
+    gap: 6px;
+  }
+  .drive-metrics > * {
+    flex-direction: column;
+    justify-content: start;
+    padding: 12px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .drive-metrics span:nth-child(2) {
+    font-size: 16px;
+  }
+}
+@container (max-width:650px) {
+  .drive-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .drive-metrics > div {
+    grid-column: 1/-1;
+    flex-direction: row;
+    align-items: baseline;
+    column-gap: 10px;
+  }
+  .drive-metrics > div span:nth-child(2) {
+    font-size: 14px;
+  }
+  .drive-controls {
+    gap: 9px;
+  }
+  .drive-controls label {
+    display: grid;
+    grid-template-columns: minmax(88px, auto) 1fr;
+    width: 100%;
+  }
+  .drive-controls .link {
+    margin-left: 0;
+  }
+  .by-road .visit-list > button {
+    grid-template-columns: auto 1fr auto;
+    gap: 3px 8px;
+  }
+  .by-road .visit-list > button b {
+    grid-row: 1/3;
+  }
+  .by-road .visit-list > button span:nth-child(2) {
+    grid-row: 1/3;
+  }
+  .by-road .visit-list > button span:nth-child(3) {
+    max-width: 100px;
+    font-size: 11px;
+    text-align: right;
+  }
+  .by-road .visit-list > button strong {
+    grid-column: 3;
+  }
+}

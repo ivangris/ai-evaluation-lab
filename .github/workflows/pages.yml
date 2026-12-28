@@ -8,6 +8,10 @@ on:
   schedule:
     - cron: '27 16 * * *'
 
+concurrency:
+  group: cityscope-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -38,7 +42,14 @@ jobs:
             city/public/context/notices.json
           key: city-context-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: city-context-v1-
-      - name: Refresh the common 180-day city window
+      - name: Restore the last verified forecast history
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/cache@v5
+        with:
+          path: city/public/context/predictions.json
+          key: city-predictions-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: city-predictions-v1-
+      - name: Refresh city reports, record upcoming forecasts and check completed days
         if: github.event_name != 'pull_request'
         run: npm run refresh
       - run: npm run verify

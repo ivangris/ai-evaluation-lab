@@ -17,6 +17,7 @@ import {
   type Forecast,
   type Conditions,
 } from './projections'
+import { Accuracy } from './Accuracy'
 import './outlook.css'
 type Props = {
   s: Summary
@@ -35,6 +36,7 @@ const amount = (day?: Forecast['days'][number]) => {
         ' in'
     : '—'
 }
+const holidayCount = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
 const signed = (n: number) => (n > 0 ? '+' : '') + fmt(n)
 
 export function Outlook({ s, forecast, conditions, station, jump, change }: Props) {
@@ -205,8 +207,8 @@ export function Outlook({ s, forecast, conditions, station, jump, change }: Prop
                   ))}
               </details>
               <p className="error-read">
-                In a historical check, estimates missed by <b>{fmt(week.averageError)} reports a day</b>{' '}
-                on average over {week.trials} days.
+                Historical replay · average error of <b>{fmt(week.averageError)} reports</b> over{' '}
+                {week.trials} past days.
               </p>
             </div>
           </div>
@@ -263,6 +265,7 @@ export function Outlook({ s, forecast, conditions, station, jump, change }: Prop
           )}
         </div>
       </section>
+      {(!f.group || f.service) && <Accuracy city={d.city} service={f.service} jump={jump} />}
       {rain && (
         <section className="panel plan-shortcut">
           <CloudRain />
@@ -287,14 +290,20 @@ export function Outlook({ s, forecast, conditions, station, jump, change }: Prop
             <h3>Explore a rain scenario</h3>
             <p>Choose a service to see how demand changed after precipitation.</p>
           </div>
-          <div className="plan-links">
-            {options.slice(0, 3).map((name) => (
-              <button key={name} onClick={() => change('rain', name)}>
+          <select
+            aria-label="Rain scenario service"
+            value=""
+            onChange={(e) => change('rain', e.target.value)}
+          >
+            <option value="" disabled>
+              Select a service
+            </option>
+            {options.map((name) => (
+              <option value={name} key={name}>
                 {name}
-                <ChevronRight size={14} />
-              </button>
+              </option>
             ))}
-          </div>
+          </select>
         </div>
       )}
     </>
@@ -313,7 +322,12 @@ function Seasonal({
   today: string
 }) {
   const months = seasonal(rows, today)
-  const upcoming = specialDays(rows, today)
+  const upcoming = specialDays(rows, today).filter((e) => e.past.length > 0)
+  const [holiday, chooseHoliday] = useState('')
+  const event = upcoming.find((e) => e.name === holiday) || upcoming[0]
+  const typical = event?.usual ?? 0
+  const count = event?.observed ?? 0
+  const scale = Math.max(1, typical, count)
   const [click, select] = useState<number | null>(null)
   const peak = Math.max(0, ...months.map((m) => m.expected || 0))
   const picked =
@@ -331,6 +345,104 @@ function Seasonal({
   const noise = s.d.types.find((t) => /^Noise Complaint$|^Noise$|^Loud Music/i.test(t[0]))?.[0]
   return (
     <>
+      {event && (
+        <section className="panel holiday-plan">
+          <div className="panel-head">
+            <div>
+              <h2>Holiday comparison</h2>
+              <p>
+                {s.f.service || s.f.group || 'All services'} · Next on {dateLabel(event.date, true)}
+              </p>
+            </div>
+            <label className="holiday-pick">
+              Holiday
+              <select
+                value={event.name}
+                aria-label="Holiday"
+                onChange={(e) => chooseHoliday(e.target.value)}
+              >
+                {upcoming.map((e) => (
+                  <option key={e.name} value={e.name}>
+                    {e.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="event-feature">
+            <div className="event-result">
+              <h3>
+                {count === typical
+                  ? 'Same average'
+                  : holidayCount(Math.abs(count - typical)) +
+                    (count > typical ? ' more' : ' fewer') +
+                    ' reports'}
+              </h3>
+              <p className="event-context">
+                {event.name} vs. prior matching weekdays ·{' '}
+                {event.past.length === 1 ? 'One past holiday' : event.past.length + ' past holidays'}
+              </p>
+            </div>
+            <div className="event-bars">
+              {[
+                [event.name, count],
+                ['Usual weekday', typical],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <span>{label}</span>
+                  <div>
+                    <i style={{ width: (Number(value) / scale) * 100 + '%' }} />
+                  </div>
+                  <b>{holidayCount(Number(value))}</b>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="past-events">
+            {event.past
+              .slice()
+              .reverse()
+              .map((p) => (
+                <div key={p.date}>
+                  <span>
+                    <b>
+                      {dayName(p.date)} · {dateLabel(p.date, true)}
+                    </b>{' '}
+                    · {num(p.n)} reports vs. {holidayCount(p.baseline)} usual
+                  </span>
+                  <button onClick={() => jump(p.date, p.date, p.dates[0])}>
+                    Map vs. {dateLabel(p.dates[0], true)} <ArrowUpRight size={14} />
+                  </button>
+                </div>
+              ))}
+          </div>
+          <div className="event-bottom">
+            <details className="event-more" key={event.name}>
+              <summary>How the dates compare</summary>
+              <p>
+                Each holiday is compared with the average of four earlier non-holiday dates on the same
+                day of the week. Maps use the closest of those dates. A difference alone cannot establish
+                a cause.
+              </p>
+              {event.past.map((p) => (
+                <p key={p.date}>
+                  {dateLabel(p.date, true)} · {p.dates.map((x) => dateLabel(x, true)).join(' · ')}
+                </p>
+              ))}
+            </details>
+            {noise && s.f.service !== noise && (
+              <button
+                className="small"
+                onClick={() => {
+                  change('season', noise)
+                }}
+              >
+                Explore noise complaints <ChevronRight size={15} />
+              </button>
+            )}
+          </div>
+        </section>
+      )}
       <section className="panel month-plan">
         <div className="panel-head">
           <div>
@@ -384,11 +496,8 @@ function Seasonal({
           Most have one or two years of data.
         </p>
         {(!s.f.service || isRainService(s.d.city, s.f.service)) && !!weather.length && (
-          <div className="season-outlooks">
-            <h3>
-              <CloudRain size={17} />
-              Seasonal precipitation outlook
-            </h3>
+          <details className="season-outlooks">
+            <summary>NOAA seasonal precipitation outlook</summary>
             <div>
               {weather.map((q) => (
                 <a
@@ -422,76 +531,8 @@ function Seasonal({
               city center. Equal chances means no category is favored. These outlooks do not change the
               request estimates.
             </p>
-          </div>
+          </details>
         )}
-      </section>
-      <section className="panel holiday-plan">
-        <div className="panel-head">
-          <div>
-            <h2>Holidays & events</h2>
-            <p>Upcoming dates · {s.f.service || s.f.group || 'All services'}</p>
-          </div>
-          {noise && s.f.service !== noise && (
-            <button className="small" onClick={() => change('season', noise)}>
-              Explore noise complaints <ChevronRight size={15} />
-            </button>
-          )}
-        </div>
-        <p className="plan-note">
-          Compare each celebration with the previous four available non-holiday days of the same weekday.
-          Open a row for past years and maps. Small samples can highlight dates to watch.
-        </p>
-        <div className="holiday-table">
-          <div className="occasion">
-            <span>Next occurrence</span>
-            <span>Past average</span>
-            <span>Usual</span>
-            <span>Change</span>
-            <span />
-          </div>
-          {upcoming.map((e) => (
-            <details key={e.date}>
-              <summary className="occasion">
-                <span>
-                  <b>{e.name}</b>
-                  <small>
-                    {dateLabel(e.date, true)} · {e.past.length} prior{' '}
-                    {e.past.length === 1 ? 'date' : 'dates'}
-                  </small>
-                </span>
-                {e.observed === null || e.usual === null ? (
-                  <span className="short-history">Insufficient history</span>
-                ) : (
-                  <>
-                    <span>{fmt(e.observed)}</span>
-                    <span>{fmt(e.usual)}</span>
-                    <b className={e.observed > e.usual ? 'gain' : ''}>{signed(e.observed - e.usual)}</b>
-                  </>
-                )}
-                <ChevronRight size={15} />
-              </summary>
-              <div className="past-events">
-                {e.past.length ? (
-                  e.past.map((p) => (
-                    <div key={p.date}>
-                      <button onClick={() => jump(p.date, p.date, p.dates[0])}>
-                        {dayName(p.date)} · {dateLabel(p.date, true)} · {num(p.n)} reports{' '}
-                        <ArrowUpRight size={14} />
-                      </button>
-                      <p>
-                        Usual · {fmt(p.baseline)} reports across{' '}
-                        {p.dates.map((x) => dateLabel(x, true)).join(' / ')}. The map compares the
-                        nearest date.
-                      </p>
-                    </div>
-                  ))
-                ) : (
-                  <p>No past date with four comparable weekdays in the published history.</p>
-                )}
-              </div>
-            </details>
-          ))}
-        </div>
       </section>
     </>
   )

@@ -1,9 +1,3 @@
-.finding-line {
-  color: #495469;
-  line-height: 1.6;
-  font-size: 13px;
-  margin: 14px 0 0;
-}
 .policy-shift {
   width: 100%;
   display: flex;
@@ -64,7 +58,9 @@
 .peak-row,
 .insight-shortcuts a,
 .day-row span,
-.weather-day div {
+.evidence summary h2,
+.evidence summary span,
+.change-picker {
   display: flex;
   align-items: center;
 }
@@ -157,7 +153,16 @@
   --slate: #515c76;
 }
 .summary-head {
-  padding: var(--pad);
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.insight-page .plan-switch {
+  grid-template-columns: minmax(0, 1fr);
+}
+.insight-page .plan-nav,
+.insight-page .pick-service {
+  min-width: 0;
 }
 .insight-main {
   justify-content: space-between;
@@ -234,27 +239,54 @@
   font-size: 13px;
   min-width: 0;
 }
-.period-control > span {
-  font-size: 13px;
-  font-weight: 530;
-  padding-bottom: 9px;
+.offset-change {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #415272;
 }
 .insight-shortcuts {
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 .insight-shortcuts button,
-.holiday-list button,
+.change-picker,
 .calendar-link {
   font-size: 12px;
   border-radius: 7px;
   padding: 7px 10px;
   background: #f5f6fb;
-  color: var(--slate);
-  gap: 4px;
+  color: #485671;
+  gap: 5px;
+  font-weight: 550;
+  min-height: 32px;
 }
-.insight-shortcuts button[aria-pressed='true'],
+.change-picker {
+  position: relative;
+  min-width: 0;
+  max-width: min(100%, 410px);
+}
+.change-picker span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.change-picker strong {
+  font-weight: 650;
+  white-space: nowrap;
+}
+.change-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.change-picker:focus-within {
+  outline: 2px solid var(--accent);
+}
+.change-picker:hover,
 .calendar-link,
 .insight-shortcuts button:hover {
   background: #ede9ff;
@@ -346,22 +378,58 @@
 .pick-day {
   cursor: pointer;
 }
-.single-day {
-  padding-bottom: 20px;
+.insight-top.no-period-switch > .panel {
+  margin-top: 0;
 }
-.day-row {
+.single-day {
+  padding-bottom: var(--pad);
+}
+.single-day .map-window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 var(--pad);
+}
+.single-day .weather-sources {
+  padding: 0 var(--pad);
+}
+.single-day .day-row {
   display: block;
   width: 100%;
-  padding: 23px var(--pad);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   text-align: left;
+  color: var(--slate);
+  font-size: 13px;
 }
-.day-row span,
-.weather-day div {
+.single-day button.day-row[aria-pressed='true'] {
+  border-color: #cfc6ff;
+  background: #f8f7ff;
+}
+.single-day button.day-row:hover {
+  border-color: #a797f2;
+}
+.day-row > span:first-child {
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .day-row strong {
   font: 760 19px var(--display);
+  color: #232942;
+}
+.day-row .day-map {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 620;
+  gap: 5px;
+  margin-top: 7px;
+}
+.day-row small {
+  display: block;
+}
+.day-row[aria-pressed='false'] i em {
+  background: #99a6c6;
 }
 .day-row i,
 .peak-row i {
@@ -388,9 +456,6 @@
   font-size: 13px;
   line-height: 1.6;
   font-weight: 440;
-}
-.single-day .note {
-  margin: 0 var(--pad);
 }
 .insight-lower {
   align-items: start;
@@ -522,6 +587,36 @@
   text-align: right;
   color: #252b42;
 }
+.insight-lower > :only-child {
+  grid-column: 1/-1;
+}
+.evidence summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 60px;
+}
+.evidence summary::-webkit-details-marker {
+  display: none;
+}
+.evidence summary:focus-visible {
+  outline: 2px solid var(--accent);
+  border-radius: 14px;
+}
+.evidence summary h2,
+.evidence summary span {
+  gap: 8px;
+}
+.evidence summary h2 {
+  font-size: 16px;
+}
+.evidence summary span {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 580;
+}
+.evidence[open] summary span svg {
+  transform: rotate(180deg);
+}
 .evidence-body table {
   width: 100%;
   border-collapse: collapse;
@@ -544,26 +639,33 @@
 .evidence-body th:first-child {
   text-align: left;
 }
+.evidence-body td + td,
+.evidence-body th + th {
+  padding-left: 8px;
+}
 .insight-page .brief {
   margin: 12px 0;
   color: #323852;
 }
-.holiday-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 12px 0;
+.evidence-body th small {
+  display: block;
+  font-weight: 450;
+  margin-top: 4px;
+  line-height: 1.45;
 }
 .evidence-body .sub-note {
   margin-top: 8px;
 }
-.weather-day {
-  display: grid;
-  gap: 10px;
-  font-size: 13px;
+.past-holiday,
+.evidence-body .calendar-link {
+  display: inline-flex;
+  max-width: 100%;
+  margin: 12px 10px 0 0;
+  vertical-align: middle;
 }
-.weather-day div + b {
-  margin-top: 12px;
+.past-holiday select {
+  cursor: pointer;
+  max-width: 100%;
 }
 .timeline-body article {
   padding: 18px 0;
@@ -693,6 +795,12 @@
     gap: 24px;
   }
 }
+@media (max-width: 985px) {
+  .insight-top .single-day {
+    order: -1;
+    margin-bottom: 0;
+  }
+}
 @media (max-width: 650px) {
   nav {
     justify-content: space-between;
@@ -764,8 +872,39 @@
   .period-control {
     gap: 5px;
   }
-  .period-control > span {
-    font-size: 11px;
+  .period-control label {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+  }
+  .period-control select {
+    max-width: min(180px, 52vw);
+  }
+  .insight-shortcuts {
+    gap: 5px;
+  }
+  .insight-shortcuts button,
+  .change-picker {
+    font-size: 11.5px;
+    padding-inline: 8px;
+  }
+  .evidence-body table {
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+  }
+  .evidence-body th:first-child {
+    width: 38%;
+  }
+  .evidence-body th small {
+    font-size: 10.5px;
+  }
+  .single-day .day-row {
+    padding: 12px;
+  }
+  .day-row small {
+    font-size: 12px;
   }
   .seg button {
     padding: 7px;

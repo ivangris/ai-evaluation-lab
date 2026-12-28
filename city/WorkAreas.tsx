@@ -6,11 +6,29 @@ import { draw, getTiles, type Tile } from './Map'
 import { mapNames } from './SpotMap'
 import { nearby, type Place } from './recurrence'
 import { canPlan, groupAreas, visitCsv, visitOrder, type Stop } from './fieldPlan'
+import { useDriving } from './DriveComparison'
+import { driveCsv } from './drivePlan'
 import './workAreas.css'
+import './driving.css'
 
-function VisitMap({ d, stops, first }: { d: Dataset; stops: Stop[]; first: (id: string) => void }) {
+function VisitMap({
+  d,
+  stops,
+  first,
+  driving,
+  shape,
+  status,
+}: {
+  shape?: { lat: number; lon: number }[]
+  driving: boolean
+  status: string
+  d: Dataset
+  stops: Stop[]
+  first: (id: string) => void
+}) {
   const host = useRef<HTMLDivElement>(null)
   const [points, project] = useState<L.Point[]>([])
+  const [line, setLine] = useState<L.Point[]>([])
   const [unavailable, fail] = useState(false)
   useEffect(() => {
     const el = host.current!
@@ -29,12 +47,18 @@ function VisitMap({ d, stops, first }: { d: Dataset; stops: Stop[]; first: (id: 
     const canvas = document.createElement('canvas')
     map.getPanes().overlayPane.appendChild(canvas)
     const positions = stops.map((c) => L.latLng(c.lat, c.lon))
+    const path = shape?.map((p) => L.latLng(p.lat, p.lon)) || []
     let tiles: Tile[] = [],
       active = true
     function layout() {
       map.invalidateSize({ animate: false })
-      map.fitBounds(L.latLngBounds(positions), { padding: [42, 42], maxZoom: 15, animate: false })
+      map.fitBounds(L.latLngBounds(positions.concat(path)), {
+        padding: [42, 42],
+        maxZoom: 15,
+        animate: false,
+      })
       draw(map, canvas, tiles, { d, cells: [] }, false)
+      setLine(path.map((p) => map.latLngToContainerPoint(p)))
       project(positions.map((p) => map.latLngToContainerPoint(p)))
     }
     layout()
@@ -56,22 +80,40 @@ function VisitMap({ d, stops, first }: { d: Dataset; stops: Stop[]; first: (id: 
       observer.disconnect()
       map.remove()
     }
-  }, [d, stops])
+  }, [d, stops, shape])
   return (
     <div className="visit-map">
       <div className="atlas" ref={host} aria-hidden />
       {points.length === stops.length && (
         <>
           <svg aria-hidden width="100%" height="100%">
-            <polyline
-              points={points.map((p) => p.x + ',' + p.y).join(' ')}
-              fill="none"
-              stroke="#5133b8"
-              strokeWidth="3"
-              strokeDasharray="5 5"
-              strokeLinecap="round"
-            />
+            {driving && !!line.length && shape && (
+              <polyline
+                points={line.map((p) => p.x + ',' + p.y).join(' ')}
+                fill="none"
+                stroke="white"
+                strokeWidth="8"
+                strokeLinejoin="round"
+              />
+            )}
+            {(!driving || !!shape) && (
+              <polyline
+                className={driving ? 'drive-path' : ''}
+                points={(driving ? line : points).map((p) => p.x + ',' + p.y).join(' ')}
+                fill="none"
+                stroke="#5133ce"
+                strokeWidth={driving ? 4 : 3}
+                strokeDasharray={driving ? undefined : '5 5'}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            )}
           </svg>
+          {status && (
+            <div className="drive-state" role="status">
+              {status}
+            </div>
+          )}
           {points.map((p, i) => (
             <button
               key={stops[i].id}
@@ -128,12 +170,28 @@ function Planner({ s }: { s: Summary }) {
   const area = areas[index] || areas[0]
   const custom = area.cells.some((c) => c.id === start) ? start : undefined
   const route = useMemo(() => visitOrder(area.cells, custom), [area, custom])
+  const drive = useDriving(route.stops, size + '-' + index)
+  const shown = drive.display || route.stops
+  const setFirst = (id?: string) => {
+    first(id)
+    drive.show(false)
+  }
+  const roadExport = !!drive.active && !!drive.plan
   function exportVisits() {
+    const output =
+      drive.active && drive.plan && drive.roads
+        ? driveCsv(s, drive.plan, 'OSRM / FOSSGIS / OpenStreetMap · ' + drive.roads.checked)
+        : visitCsv(s, route)
     const link = document.createElement('a')
-    link.href = URL.createObjectURL(
-      new Blob(['\ufeff', visitCsv(s, route)], { type: 'text/csv;charset=utf-8' }),
-    )
-    link.download = ['311', s.d.city, 'area', index + 1, iso(s.d.start, s.f.end), 'visits.csv'].join('-')
+    link.href = URL.createObjectURL(new Blob(['\ufeff', output], { type: 'text/csv;charset=utf-8' }))
+    link.download = [
+      '311',
+      s.d.city,
+      'area',
+      index + 1,
+      iso(s.d.start, s.f.end),
+      roadExport ? 'driving.csv' : 'visits.csv',
+    ].join('-')
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 2000)
   }
@@ -146,6 +204,7 @@ function Planner({ s }: { s: Summary }) {
             value={index}
             title={labels[index]}
             onChange={(e) => {
+              drive.reset()
               choose(Number(e.target.value))
               first(undefined)
             }}
@@ -162,6 +221,7 @@ function Planner({ s }: { s: Summary }) {
           <select
             value={size}
             onChange={(e) => {
+              drive.reset()
               limit(Number(e.target.value))
               choose(0)
               first(undefined)
@@ -179,39 +239,89 @@ function Planner({ s }: { s: Summary }) {
         </span>
         <button onClick={exportVisits}>
           <Download size={15} />
-          Export visits CSV
+          {roadExport ? 'Export driving CSV' : 'Export visits CSV'}
         </button>
       </div>
-      <div className="visit-content">
-        <VisitMap d={s.d} stops={route.stops} first={first} />
+      {drive.controls}
+      {drive.score}
+      <div className={'visit-content' + (drive.active ? ' by-road' : '')}>
+        <VisitMap
+          d={s.d}
+          stops={shown}
+          first={setFirst}
+          driving={!!drive.active}
+          shape={drive.path}
+          status={drive.status}
+        />
         <div className="visit-list">
           <div className="visit-total" aria-live="polite">
             <strong>
               {num(area.open)} open · {route.stops.length} {route.stops.length === 1 ? 'stop' : 'stops'}
             </strong>
-            <span>{route.total.toFixed(2)} mi straight line</span>
+            <span>
+              {drive.active
+                ? drive.active === drive.plan?.baseline
+                  ? 'Starting order'
+                  : 'Optimized order'
+                : route.total.toFixed(2) + ' mi straight line'}
+            </span>
           </div>
-          {route.stops.map(({ id, open, leg }, i) => (
-            <button key={id} onClick={() => first(id)} aria-pressed={i === 0}>
-              <b>{i + 1}</b>
-              <span>Cell {id}</span>
-              <span>{i ? '+' + leg.toFixed(2) + ' mi' : 'Start'}</span>
-              <strong>{num(open)} open</strong>
-            </button>
-          ))}
+          {shown.map(({ id, open }, i) => {
+            const road = drive.active && drive.roads?.waypoints[id]
+            return (
+              <button key={id} onClick={() => setFirst(id)} aria-pressed={i === 0}>
+                <b>{i + 1}</b>
+                <span>
+                  {road?.name || 'Cell ' + id}
+                  {road && (
+                    <small>
+                      {road.name ? 'Cell ' + id + ' · ' : ''}
+                      {road.offset} m from center
+                    </small>
+                  )}
+                </span>
+                <span>
+                  {road ? drive.leg(i) : i ? '+' + route.stops[i].leg.toFixed(2) + ' mi' : 'Start'}
+                </span>
+                <strong>{num(open)} open</strong>
+              </button>
+            )
+          })}
           {route.stops.length > 1 && (
             <div className="visit-start">
               <span>Choose a stop to start there.</span>
-              {custom && <button onClick={() => first(undefined)}>Reset order</button>}
+              {custom && <button onClick={() => setFirst(undefined)}>Reset order</button>}
             </div>
           )}
         </div>
       </div>
-      <p>
-        Each group covers cells within a mile of its busiest cell. Place names are nearby map labels. The
-        visit order minimizes straight-line distance between approximate 500 m cell centers. Confirm open
-        work, addresses and road access before dispatch.
-      </p>
+      {drive.active ? (
+        <p className="drive-note">
+          Both orders start at the same stop and use the same road network. Estimates cover driving
+          between stops only, without live traffic, work time or a return trip. Mileage uses OSRM’s
+          suggested roads between cells. Confirm addresses and access before dispatch.{' '}
+          <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noreferrer">
+            OSRM · FOSSGIS
+          </a>{' '}
+          ·{' '}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+            © OpenStreetMap contributors
+          </a>{' '}
+          ·{' '}
+          <a
+            href={'https://www.openstreetmap.org/fixthemap#map=16/' + shown[0].lat + '/' + shown[0].lon}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Fix the map
+          </a>
+        </p>
+      ) : (
+        <p>
+          Stops are approximate 500 m cell centers grouped within a mile of the busiest cell. The grid
+          order minimizes straight-line distance. Confirm addresses before dispatch.
+        </p>
+      )}
     </div>
   )
 }

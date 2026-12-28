@@ -1,4 +1,5 @@
 // Exercise the deployed bundle at a project subpath. Nothing leaves the browser.
+import { respondRoads, testRoads } from './road-smoke.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
@@ -32,6 +33,7 @@ async function respond(route) {
     const path = url.pathname.slice(new URL(site).pathname.length) || 'index.html'
     if (/^[\w./-]+$/.test(path) && !path.includes('..')) return route.fulfill({ path: root + path })
   }
+  if (url.href.startsWith('https://routing.openstreetmap.de/routed-car/')) return respondRoads(route)
   const city = hosts[url.hostname]
   if (city && request.method() === 'GET' && url.protocol === 'https:') {
     feeds.add(city)
@@ -336,6 +338,7 @@ async function insights(page) {
   await control(page, 'Insight service').selectOption('')
   await checkVolume(totals(data.slice(-14)))
   const station = JSON.parse(readFileSync(root + 'context/weather.json')).cities.elpaso
+  await page.locator('.evidence > summary').click()
   const stationLink = page.locator('.evidence').getByRole('link', { name: station.name })
   await stationLink.waitFor()
   assert.equal(await stationLink.getAttribute('href'), station.url)
@@ -498,6 +501,7 @@ async function coverage(page) {
     .locator('.summary-data')
     .getByText(hou.toLocaleString('en-US') + ' reports', { exact: true })
     .waitFor()
+  await page.locator('.evidence > summary').click()
   await page
     .locator('.evidence')
     .getByRole('link', { name: /Hobby Airport/ })
@@ -568,7 +572,7 @@ async function deepDive(page) {
   await page.goto(site + '?city=elpaso&on=2026-01-01&until=2026-12-01#insights')
   await page.locator('.summary-data').waitFor()
   assert.equal(await page.locator('#timing,#weather-lag').count(), 0)
-  assert.equal(await page.locator('.popular button').count(), 6)
+  assert.equal(await page.locator('.pick-service optgroup:first-of-type option').count(), 5)
   const types = control(page, 'Insight service')
   await types.selectOption('Traffic Signal')
   assert.equal(await button(page, 'After rain').count(), 0)
@@ -606,6 +610,60 @@ async function deepDive(page) {
   await page.locator('footer').waitFor()
 }
 
+// Keep all synthetic outcomes in this browser test. Public accuracy never uses a replay.
+async function checkForecastResults(page) {
+  const url = site + 'context/predictions.json'
+  const fixture = {
+    schema: 1,
+    cities: {
+      elpaso: {
+        services: [''],
+        issues: [
+          {
+            version: 'test',
+            day: dates(-3),
+            issued: dates(-3) + 'T18:00:00Z',
+            through: dates(-4),
+            eighths: [[0, 80, 32, 104, 16, 8, 24, 72]],
+          },
+          {
+            version: 'test',
+            day: dates(-2),
+            issued: dates(-2) + 'T18:00:00Z',
+            through: dates(-3),
+            eighths: [[0, 48, 24, 80, 8, 16, 32, 16]],
+          },
+        ],
+        outcomes: [
+          { date: dates(-2), counts: [12], verified: dates(-1) },
+          { date: dates(-1), counts: [0], verified: dates(0) },
+        ],
+      },
+    },
+  }
+  await page.route(url, (r) => r.fulfill({ json: fixture }))
+  await page.goto(site + '?city=elpaso&view=week#insights')
+  const card = page.locator('.accuracy')
+  const stats = card.locator('.score-summary b')
+  assert.equal(await stats.first().innerText(), '4')
+  assert.equal(await stats.last().innerText(), '2 below')
+  await card.getByText('Compare daily results').click()
+  assert.equal(await card.locator('tbody tr').count(), 2)
+  assert.equal(await card.locator('tbody tr').first().locator('td').nth(2).innerText(), '0')
+  const horizon = control(card, 'Forecast horizon')
+  await horizon.selectOption('7')
+  assert.equal(await card.locator('.score-summary').count(), 0)
+  await card.locator('.next-score').waitFor()
+  await horizon.selectOption('2')
+  assert.equal(await stats.first().innerText(), '4')
+  assert.equal(await stats.last().innerText(), '4 below')
+  await card.getByText('Compare daily results').click()
+  await card.locator('tbody button').first().click()
+  await page.getByRole('heading', { name: 'Daily comparison' }).waitFor()
+  assert.equal(new URL(page.url()).searchParams.get('on'), dates(-1))
+  await page.unroute(url)
+}
+
 async function planning(page) {
   const params = () => new URL(page.url()).searchParams
   await page.clock.setFixedTime(new Date(manifest.checked))
@@ -615,6 +673,8 @@ async function planning(page) {
   await bars.first().waitFor()
   assert.equal(await bars.count(), 7)
   assert.equal(params().get('view'), 'week')
+  await page.locator('.accuracy summary').last().click()
+  assert.equal(await page.locator('.saved-days strong').count(), 7)
   await bars.last().click()
   await page.locator('.week-detail summary').click()
   assert.equal(await page.locator('.week-detail button').count(), 8)
@@ -623,8 +683,7 @@ async function planning(page) {
   assert.equal(params().get('service'), 'Noise Complaint')
   assert.equal(await page.locator('.outlook-bars button').count(), 12)
   await page.reload()
-  const july = page.locator('summary.occasion').filter({ hasText: 'July 4' })
-  await july.click()
+  await control(page, 'Holiday').selectOption('July 4')
   const maps = page.locator('.past-events button:visible')
   assert.ok((await maps.count()) >= 2)
   await maps.first().click()
@@ -637,6 +696,7 @@ async function planning(page) {
   await button(page, 'Export visits CSV').click()
   const csv = readFileSync(await (await download).path())
   assert.ok(parse(csv, { columns: true, bom: true }).length >= 1)
+  await testRoads(page)
   await page.getByPlaceholder('Search services').fill('traffic signal')
   await page.locator('button.service').filter({ hasText: 'Traffic Signal' }).first().click()
   assert.equal(params().get('service'), 'Traffic Signal')
@@ -698,12 +758,13 @@ try {
   await insights(page)
   await coverage(page)
   await deepDive(page)
+  await checkForecastResults(page)
   await planning(page)
   await responsive(page)
   assert.deepEqual(feeds, new Set(['dc', 'elpaso', 'austin', 'sf']))
   assert.deepEqual(failures, [])
   console.log(
-    'City dashboard passed. Verified five cities, assigned districts, population rates, 2026, filters, maps, comparisons, export, highlights, history, context, deep links, hotspot playback, daily links, district rates, rain scenarios, closure intervals, weekly planning, holiday histories, field visits and six tabs at five viewport sizes.',
+    'City dashboard passed. Verified five cities, assigned districts, population rates, 2026, filters, maps, comparisons, export, highlights, history, context, deep links, hotspot playback, daily links, district rates, rain scenarios, closure intervals, weekly planning, holiday histories, saved forecasts, road comparisons, field visits and six tabs at five viewport sizes.',
   )
 } finally {
   await browser.close()

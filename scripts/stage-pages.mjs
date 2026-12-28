@@ -44,6 +44,7 @@ const expected = new Set([
   'notices.txt',
   'data/manifest.json',
   'context/events.json',
+  'context/predictions.json',
   'context/notices.json',
   'context/districts.json',
   'context/weather.json',

@@ -84,8 +84,6 @@
 .week-sum,
 .week-bars span,
 .week-bars small,
-.occasion small,
-.occasion:first-child,
 .rain-window span,
 .season-outlooks span {
   font-size: 12px;
@@ -259,7 +257,6 @@
 }
 .week-detail summary,
 .week-foot summary,
-.occasion,
 summary.panel-head {
   cursor: pointer;
 }
@@ -335,8 +332,7 @@ summary.panel-head {
 .plan-note,
 .outlook-bars,
 .month-info,
-.season-outlooks,
-.holiday-table {
+.season-outlooks {
   margin: 0 var(--pad) 15px;
 }
 .month-plan .plan-note,
@@ -372,51 +368,114 @@ summary.panel-head {
 .month-info button:hover {
   background: #ece8ff;
 }
-.occasion {
-  display: grid;
+.holiday-pick,
+.event-bottom,
+.past-events > div {
+  display: flex;
   align-items: center;
-  grid-template-columns: minmax(0, 2.2fr) 1fr 1fr 1fr 17px;
-  text-align: right;
+  justify-content: space-between;
   gap: 10px;
-  list-style: none;
-  padding: 13px 10px;
-  border-bottom: 1px solid var(--line);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+  font-size: 13px;
 }
-.occasion::-webkit-details-marker {
-  display: none;
+.holiday-pick {
+  font-weight: 650;
 }
-.occasion > span:first-child {
-  text-align: left;
+.plan-shortcut select,
+.accuracy select,
+.holiday-plan select {
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid #dce2f0;
+  border-radius: 9px;
+  padding: 9px 12px;
+  background: white;
+  color: #182242;
+  font-weight: 550;
+  font-size: 13px;
 }
-.occasion small {
-  display: block;
-  margin-top: 3px;
+.event-feature,
+.past-events,
+.event-bottom {
+  margin: 0 var(--pad);
 }
-.occasion .gain {
-  color: #6b41cf;
+.event-feature {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 20px;
+  padding: 19px;
+  background: #f6f7fd;
+  border-radius: 12px;
+  align-items: center;
 }
-summary.occasion {
-  font-size: 14px;
-  color: #283c59;
+.event-result h3 {
+  font: 740 23px var(--display);
+  letter-spacing: -0.04em;
+  margin: 0 0 5px;
 }
-details[open] .occasion svg {
-  transform: rotate(90deg);
-}
-.occasion:hover,
-details[open] .occasion,
-.past-events {
-  background: #f8f9fd;
-}
-.short-history {
-  grid-column: 2/5;
-  color: var(--muted);
-}
-.past-events {
+.event-bars {
   display: grid;
   gap: 12px;
-  padding: 15px;
+}
+.event-bars > div {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(30px, 2fr) 54px;
+  font-size: 13px;
+  gap: 10px;
+  align-items: center;
+}
+.event-bars b {
+  text-align: right;
+}
+.event-bars > div > div,
+.event-bars i {
+  background: #e5e9f4;
+  border-radius: 6px;
+  display: block;
+  height: 10px;
+}
+.event-bars i {
+  background: var(--accent);
+}
+.event-bars > div + div i {
+  background: #8191b1;
+}
+.past-events > div {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.event-bottom {
+  padding: 15px 0;
+}
+.event-more[open] {
+  flex-basis: 100%;
+}
+.event-more summary,
+.season-outlooks summary {
+  color: var(--accent);
+}
+.event-more p {
+  margin-top: 8px;
+}
+@media (max-width: 740px) {
+  .event-feature {
+    grid-template-columns: 1fr;
+    gap: 15px;
+    padding: 14px;
+  }
+  .holiday-plan .panel-head {
+    flex-wrap: wrap;
+  }
+  .event-bars > div {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .holiday-pick {
+    flex: 1 0 100%;
+  }
+  .holiday-pick select {
+    flex: 1;
+  }
 }
 .rain-plan {
   gap: 14px;
@@ -549,16 +608,6 @@ details[open] .occasion,
   .season-outlooks span {
     font-size: 10px;
   }
-  .occasion,
-  summary.occasion {
-    gap: 4px;
-    font-size: 11px;
-    padding: 11px 0;
-    grid-template-columns: minmax(0, 2fr) 1fr 0.85fr 0.9fr 12px;
-  }
-  .occasion small {
-    font-size: 10px;
-  }
   .plan-shortcut > svg {
     display: none;
   }
@@ -573,8 +622,7 @@ details[open] .occasion,
   }
   .week-bars b,
   .week-bars strong,
-  .week-bars small,
-  .occasion:first-child {
+  .week-bars small {
     font-size: 10px;
   }
   .week-bars em {
